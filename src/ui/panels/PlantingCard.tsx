@@ -205,6 +205,30 @@ export function PlantingCard({ comp, siblings }: { comp: PlantingComputation; si
             <DateField label={t('Harvest until')} value={planting.dates.harvestEnd} onChange={(v) => commit('Date', { dates: { harvestEnd: v } })} />
           </div>
           <p className="tiny muted">{t('Leave dates empty to derive them from your frost dates. See the Calendar tab.')}</p>
+          {plant?.timing.directSow && (
+            <div className="col" style={{ gap: 6 }}>
+              <Field label={t('Succession sowings')} hint={t('Repeat sowings spread the harvest over a longer period (direct-sown crops).')}>
+                {(fid) => (
+                  <Select<'auto' | 'off' | 'custom'>
+                    id={fid}
+                    value={planting.succession.mode}
+                    options={[
+                      { value: 'auto', label: plant.timing.successionIntervalDays ? t('Automatic (every {{min}}–{{max}} days)', { min: plant.timing.successionIntervalDays.min, max: plant.timing.successionIntervalDays.max }) : t('Automatic (no data for this plant)') },
+                      { value: 'off', label: t('Single sowing') },
+                      { value: 'custom', label: t('Custom interval') },
+                    ]}
+                    onChange={(v) => v && commit('Succession', { succession: { mode: v } })}
+                  />
+                )}
+              </Field>
+              {planting.succession.mode === 'custom' && (
+                <div className="grid2">
+                  <Field label={t('Every (days)')}>{(fid) => <NumberInput id={fid} integer min={1} max={365} value={planting.succession.intervalDays ?? null} allowEmpty placeholder={String(plant.timing.successionIntervalDays?.max ?? 14)} onCommit={(v) => commit('Succession interval', { succession: { ...planting.succession, intervalDays: v } })} />}</Field>
+                  <Field label={t('Extra sowings')}>{(fid) => <NumberInput id={fid} integer min={1} max={12} value={planting.succession.count ?? null} allowEmpty placeholder="3" onCommit={(v) => commit('Succession count', { succession: { ...planting.succession, count: v } })} />}</Field>
+                </div>
+              )}
+            </div>
+          )}
           <YieldOverride planting={planting} onChange={(y) => commit('Expected yield', { yieldOverride: y })} />
           <Field label={t('Notes')}>{(fid) => <TextInput id={fid} multiline value={planting.notes} maxLength={20000} onChange={(v) => commit('Planting notes', { notes: v }, 'pnotes')} />}</Field>
           {!single && capacity.inRowMm && (

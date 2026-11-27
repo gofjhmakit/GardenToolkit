@@ -17,6 +17,8 @@ describe('public file format mapping', () => {
     assignPlant(doc, [bed.id], 'allium-cepa');
     doc.calendarOverrides.x = { done: true };
     doc.notes.push({ id: 'n', title: 't', body: 'b', createdAt: 'c', updatedAt: 'u' });
+    const pid = Object.keys(doc.plantings)[0];
+    doc.harvestLog.push({ id: 'h1', plantingId: pid, date: '2026-07-15', amountKg: 1.2, note: 'first pick' });
     const file = toProjectFile(doc, [], (id) => catalog.get(id), { now: new Date('2026-01-02') });
     expect(ProjectFileSchema.safeParse(JSON.parse(JSON.stringify(file))).success).toBe(true);
     expect(file.objects[0].geometry.type).toBe('polygon');
@@ -43,8 +45,11 @@ describe('public file format mapping', () => {
   });
   it('rejects files without a version or from the future', () => {
     expect(() => migrateProjectFile({ format: 'garden-toolkit-project' })).toThrow(/schemaVersion/);
-    expect(() => migrateProjectFile({ schemaVersion: 2 })).toThrow(/newer/);
-    expect(migrateProjectFile({ schemaVersion: 1, a: 1 })).toEqual({ schemaVersion: 1, a: 1 });
+    expect(() => migrateProjectFile({ schemaVersion: 3 })).toThrow(/newer/);
+    // The current version passes through unchanged.
+    expect(migrateProjectFile({ schemaVersion: 2, a: 1 })).toEqual({ schemaVersion: 2, a: 1 });
+    // An older (v1) file is upgraded to the current version.
+    expect(migrateProjectFile({ schemaVersion: 1, a: 1 })).toEqual({ schemaVersion: 2, a: 1 });
   });
 });
 

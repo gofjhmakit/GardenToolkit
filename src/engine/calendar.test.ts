@@ -15,7 +15,7 @@ function setup(plantIds: string[], location: Partial<ProjectDoc['location']> = {
   plantIds.forEach((plantId, i) => {
     const p: Planting = {
       id: `p${i}`, plantId, objectId: bed.id, season: 2026, variety: '', method: null, areaShare: null, spacing: {},
-      quantityOverride: null, seedQuantityOverride: null, yieldOverride: null, dates: {}, status: 'planned', notes: '',
+      quantityOverride: null, seedQuantityOverride: null, yieldOverride: null, dates: {}, succession: { mode: 'auto' }, status: 'planned', notes: '',
       createdAt: `2026-01-01T00:00:0${i}Z`,
     };
     doc.plantings[p.id] = p;
@@ -43,6 +43,17 @@ describe('generatePlantingCalendar', () => {
     const { doc } = setup(['raphanus-sativus']);
     const cal = generatePlantingCalendar(doc, lookup);
     expect(cal.events.filter((e) => e.type === 'succession').length).toBeGreaterThan(2);
+  });
+
+  it('respects the per-planting succession mode', () => {
+    const off = setup(['raphanus-sativus']);
+    off.doc.plantings.p0.succession = { mode: 'off' };
+    expect(generatePlantingCalendar(off.doc, lookup).events.filter((e) => e.type === 'succession')).toHaveLength(0);
+
+    const custom = setup(['raphanus-sativus']);
+    custom.doc.plantings.p0.succession = { mode: 'custom', intervalDays: 10, count: 4 };
+    const succ = generatePlantingCalendar(custom.doc, lookup).events.filter((e) => e.type === 'succession');
+    expect(succ).toHaveLength(4); // exactly the requested count, overriding the sowing window
   });
 
   it('warns and uses explicit placeholder dates when frost dates are missing', () => {

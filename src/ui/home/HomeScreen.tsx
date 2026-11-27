@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Copy, Download, FileDown as FileDownIcon, FileJson, FileUp, Upload, Layers, Leaf, MoreHorizontal, Plus, Sprout, Trash2, WifiOff, Calculator, CalendarDays, FileDown, ShieldCheck, Pencil } from 'lucide-react';
+import { Copy, Download, FileDown as FileDownIcon, FileJson, FileUp, Upload, Layers, Leaf, MoreHorizontal, Plus, Sprout, Trash2, WifiOff, Calculator, CalendarDays, FileDown, ShieldCheck, Pencil, Search } from 'lucide-react';
 import { deleteProject, duplicateProject, listProjects, loadProject, renameProject } from '../../persistence/projectRepo';
 import type { ProjectMeta } from '../../persistence/db';
 import { createNewProject, exportAllProjects, exportStoredProject, importProjectFiles, navigate, PROJECT_FILE_ACCEPT } from '../../app/projectActions';
@@ -17,6 +17,8 @@ export function HomeScreen() {
   const [projects, setProjects] = useState<ProjectMeta[] | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [menu, setMenu] = useState<{ p: ProjectMeta; x: number; y: number } | null>(null);
+  const [query, setQuery] = useState('');
+  const [sort, setSort] = useState<'edited' | 'created' | 'name' | 'objects' | 'plantings'>('edited');
   const refresh = () => void listProjects().then(setProjects).catch(() => setProjects([]));
   useEffect(refresh, []);
   const [dragging, setDragging] = useState(false);
@@ -42,6 +44,18 @@ export function HomeScreen() {
       setBusy(false);
     }
   };
+  const q = query.trim().toLowerCase();
+  const comparators: Record<typeof sort, (a: ProjectMeta, b: ProjectMeta) => number> = {
+    edited: (a, b) => b.updatedAt.localeCompare(a.updatedAt),
+    created: (a, b) => b.createdAt.localeCompare(a.createdAt),
+    name: (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true }),
+    objects: (a, b) => b.objectCount - a.objectCount || a.name.localeCompare(b.name),
+    plantings: (a, b) => b.plantingCount - a.plantingCount || a.name.localeCompare(b.name),
+  };
+  const shown = projects && [...projects]
+    .filter((p) => !q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q))
+    .sort(comparators[sort]);
+  const showControls = (projects?.length ?? 0) >= 3;
   return (
     <div
       className={`home ${dragging ? 'drop-active' : ''}`}
@@ -82,6 +96,27 @@ export function HomeScreen() {
         </header>
         <h1 style={{ marginBottom: 4 }}>{t('Your gardens')}</h1>
         <p className="muted" style={{ marginBottom: 18 }}>{t('Plans are saved automatically in this browser. Nothing is uploaded. Export a project to move it to another browser or device, or drop project files here to import them.')}</p>
+        {showControls && (
+          <div className="row" style={{ marginBottom: 14, gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <label className="search-field" style={{ flex: 1, minWidth: 200, maxWidth: 360 }}>
+              <Search size={14} />
+              <input className="input" type="search" placeholder={t('Search gardens…')} aria-label={t('Search gardens')} value={query} maxLength={100} onChange={(e) => setQuery(e.target.value)} />
+            </label>
+            <Select<typeof sort>
+              value={sort}
+              ariaLabel={t('Sort gardens by')}
+              className="sm"
+              options={[
+                { value: 'edited', label: t('Last edited') },
+                { value: 'created', label: t('Date created') },
+                { value: 'name', label: t('Name (A–Z)') },
+                { value: 'objects', label: t('Most objects') },
+                { value: 'plantings', label: t('Most plantings') },
+              ]}
+              onChange={(v) => v && setSort(v)}
+            />
+          </div>
+        )}
         {projects === null ? (
           <p className="muted">{t('Loading…')}</p>
         ) : projects.length === 0 ? (
@@ -94,9 +129,11 @@ export function HomeScreen() {
               <button className="btn" onClick={onImport}><FileUp size={14} />{' '}{t('Import a project file')}</button>
             </div>
           </div>
+        ) : shown && shown.length === 0 ? (
+          <p className="muted" style={{ marginBottom: 18 }}>{t('No gardens match “{{query}}”.', { query: query.trim() })}</p>
         ) : (
           <div className="project-grid">
-            {projects.map((p) => (
+            {(shown ?? []).map((p) => (
               <div key={p.id} className="project-card" role="button" tabIndex={0} onClick={() => navigate(`#/p/${p.id}`)} onKeyDown={(e) => {
                 if (e.target !== e.currentTarget) return;
                 if (e.key === 'Enter' || e.key === ' ') {

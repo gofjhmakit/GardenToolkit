@@ -10,7 +10,7 @@
 import { z } from 'zod';
 import { PlantingMethodSchema, PlantSchema, RotationGroupSchema, SunLevelSchema } from '../plants/schema';
 
-export const DOC_VERSION = 1;
+export const DOC_VERSION = 2;
 
 export const VecSchema = z.object({ x: z.number().finite(), y: z.number().finite() });
 export const TransformSchema = z.object({
@@ -192,6 +192,18 @@ export const PlantingSchema = z.object({
       harvestEnd: z.string().nullable().optional(),
     })
     .default({}),
+  /**
+   * Succession (repeat) sowings. `auto` uses the plant's own interval while the
+   * sowing window lasts; `off` plans a single sowing; `custom` repeats at the
+   * user's interval for a set number of extra sowings.
+   */
+  succession: z
+    .object({
+      mode: z.enum(['auto', 'off', 'custom']).default('auto'),
+      intervalDays: z.number().int().positive().max(365).nullable().optional(),
+      count: z.number().int().min(1).max(12).nullable().optional(),
+    })
+    .default({ mode: 'auto' }),
   status: z.enum(['planned', 'sown', 'planted', 'growing', 'harvested', 'removed']).default('planned'),
   notes: z.string().max(20000).default(''),
   createdAt: z.string(),
@@ -217,6 +229,18 @@ export const CustomTaskSchema = z.object({
   done: z.boolean().default(false),
 });
 export type CustomTask = z.infer<typeof CustomTaskSchema>;
+
+export const HarvestLogEntrySchema = z.object({
+  id: z.string(),
+  /** The planting this harvest came from. */
+  plantingId: z.string(),
+  /** ISO date of the harvest. */
+  date: z.string(),
+  /** Actual amount harvested, in kilograms (null = logged without a weight). */
+  amountKg: z.number().nonnegative().nullable().default(null),
+  note: z.string().max(2000).default(''),
+});
+export type HarvestLogEntry = z.infer<typeof HarvestLogEntrySchema>;
 
 export const RotationRecordSchema = z.object({
   id: z.string(),
@@ -283,6 +307,7 @@ export const ProjectDocSchema = z.object({
   calendarOverrides: z.record(z.string(), CalendarOverrideSchema).default({}),
   customTasks: z.array(CustomTaskSchema).default([]),
   rotationHistory: z.array(RotationRecordSchema).default([]),
+  harvestLog: z.array(HarvestLogEntrySchema).default([]),
   notes: z.array(NoteSchema).default([]),
   /**
    * Plant records carried inside the project (from imports or user-defined

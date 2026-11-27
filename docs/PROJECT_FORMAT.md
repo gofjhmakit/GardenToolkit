@@ -1,6 +1,8 @@
 # Garden Toolkit project format
 
-`format: "garden-toolkit-project"`, `schemaVersion: 1`
+`format: "garden-toolkit-project"`, `schemaVersion: 2`
+
+> **Version history.** `schemaVersion: 2` adds the top-level `harvestLog` array (logged actual harvests). Files are upgraded step by step by `FILE_MIGRATIONS`; a v1 file is read by backfilling an empty `harvestLog`.
 
 The format is defined and validated by `ProjectFileSchema` in `src/persistence/projectFile.ts`. It
 is deliberately separate from the internal IndexedDB document, and explicit mapping functions
@@ -31,7 +33,7 @@ from importing.
 ```jsonc
 {
   "format": "garden-toolkit-project",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "exportedAt": "2026-09-25T12:00:00.000Z",
   "generator": { "name": "Garden Toolkit", "version": "1.3.0" },
   "units": { "length": "mm", "angle": "deg", "coordinates": "…" },
@@ -59,6 +61,7 @@ from importing.
                    "status", "notes", "createdAt" } ],
   "calendar": { "overrides": { "<eventId>": { "start", "end", "done", "hidden", "note" } }, "tasks": [ … ] },
   "rotationHistory": [ { "id", "objectId", "season", "group", "crop" } ],
+  "harvestLog": [ { "id", "plantingId", "date", "amountKg", "note" } ],
   "notes": [ { "id", "title", "body", "createdAt", "updatedAt" } ],
   "plants": [ /* full plant records referenced by plantings (see PLANT_DATA.md) */ ],
   "assets": [ { "id", "path", "mimeType", "byteSize", "width", "height", "name", "data?" } ]

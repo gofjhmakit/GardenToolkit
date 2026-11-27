@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   CalendarDays,
@@ -26,6 +26,8 @@ import {
   ClipboardList,
   Flower2,
   Layers as LayersIcon,
+  LayoutDashboard,
+  ShoppingBasket,
   PanelBottomOpen,
   Undo2,
   Redo2,
@@ -46,6 +48,8 @@ import { useShortcuts } from './useShortcuts';
 import { ShortcutsDialog } from './ShortcutsDialog';
 import { ContextMenuHost } from './ContextMenuHost';
 import { AddPlantsDialog } from '../plants/AddPlantsDialog';
+const DashboardView = lazy(() => import('../views/DashboardView').then((m) => ({ default: m.DashboardView })));
+const SeedShoppingView = lazy(() => import('../views/SeedShoppingView').then((m) => ({ default: m.SeedShoppingView })));
 const PlantingsView = lazy(() => import('../views/PlantingsView').then((m) => ({ default: m.PlantingsView })));
 const CalendarView = lazy(() => import('../views/CalendarView').then((m) => ({ default: m.CalendarView })));
 const HarvestView = lazy(() => import('../views/HarvestView').then((m) => ({ default: m.HarvestView })));
@@ -55,6 +59,8 @@ const PlantDatabaseView = lazy(() => import('../views/PlantDatabaseView').then((
 const ReportsView = lazy(() => import('../views/ReportsView').then((m) => ({ default: m.ReportsView })));
 const SettingsView = lazy(() => import('../views/SettingsView').then((m) => ({ default: m.SettingsView })));
 import { TabGuardBanner } from './TabGuardBanner';
+import { CommandPalette, type Command } from './CommandPalette';
+import { WelcomeTour } from './WelcomeTour';
 import { MenuButton } from '../components/Menu';
 import { exportProjectJson, exportProjectPackage } from '../../app/projectActions';
 import { useCompact } from '../useCompact';
@@ -84,9 +90,11 @@ const ANNOT_TOOLS: { id: ToolId; label: string; key?: string; icon: React.ReactN
 
 const WORKSPACES: { id: Workspace; label: string; icon: React.ReactNode }[] = [
   { id: 'design', label: t('Design'), icon: <MapIcon size={14} strokeWidth={1.75} /> },
+  { id: 'overview', label: t('Overview'), icon: <LayoutDashboard size={14} strokeWidth={1.75} /> },
   { id: 'plantings', label: t('Plantings'), icon: <Sprout size={14} strokeWidth={1.75} /> },
   { id: 'calendar', label: t('Calendar'), icon: <CalendarDays size={14} strokeWidth={1.75} /> },
   { id: 'harvest', label: t('Harvest'), icon: <Wheat size={14} strokeWidth={1.75} /> },
+  { id: 'shopping', label: t('Shopping'), icon: <ShoppingBasket size={14} strokeWidth={1.75} /> },
   { id: 'care', label: t('Care guide'), icon: <ClipboardList size={14} strokeWidth={1.75} /> },
   { id: 'rotation', label: t('Crop rotation'), icon: <Repeat size={14} strokeWidth={1.75} /> },
   { id: 'plants', label: t('Plant database'), icon: <BookOpen size={14} strokeWidth={1.75} /> },
@@ -97,6 +105,36 @@ const WORKSPACES: { id: Workspace; label: string; icon: React.ReactNode }[] = [
 /** Kinds offered in the "Draw as" selector, grouped. */
 const DRAWABLE_GROUPS = ['Beds & planting', 'Surfaces', 'Structures', 'Drawing'] as const;
 
+/** Builds the ⌘K command list. Uses store getState so it needs no live subscription. */
+function buildCommands(ctx: { onHome: () => void; onHelp: () => void }): Command[] {
+  const allTools = [...TOOLS, ...DRAW_TOOLS, ...SYMBOL_TOOLS, ...ANNOT_TOOLS] as { id: ToolId; label: string; key?: string; icon: React.ReactNode }[];
+  const nav: Command[] = WORKSPACES.map((w) => ({
+    id: `go-${w.id}`,
+    label: t('Go to {{name}}', { name: w.label }),
+    group: t('Go to'),
+    icon: w.icon,
+    run: () => useEditor.getState().setWorkspace(w.id),
+  }));
+  const tools: Command[] = allTools.map((tl) => ({
+    id: `tool-${tl.id}`,
+    label: tl.label,
+    group: t('Tools'),
+    icon: tl.icon,
+    hint: tl.key,
+    run: () => { const s = useEditor.getState(); s.setWorkspace('design'); s.setTool(tl.id); },
+  }));
+  const actions: Command[] = [
+    { id: 'act-shortcuts', label: t('Keyboard shortcuts'), group: t('Actions'), hint: '?', run: ctx.onHelp },
+    { id: 'act-import', label: t('Import blueprint'), group: t('Actions'), run: () => window.dispatchEvent(new CustomEvent('gtk:import-blueprint')) },
+    { id: 'act-undo', label: t('Undo'), group: t('Actions'), run: () => useEditor.getState().undo() },
+    { id: 'act-redo', label: t('Redo'), group: t('Actions'), run: () => useEditor.getState().redo() },
+    { id: 'act-toggle-left', label: t('Toggle Layers panel'), group: t('Actions'), keywords: 'panel', run: () => usePrefs.getState().set({ showLeftPanel: !usePrefs.getState().showLeftPanel }) },
+    { id: 'act-toggle-right', label: t('Toggle Properties panel'), group: t('Actions'), keywords: 'panel inspector', run: () => usePrefs.getState().set({ showRightPanel: !usePrefs.getState().showRightPanel }) },
+    { id: 'act-home', label: t('Back to all projects'), group: t('Actions'), run: ctx.onHome },
+  ];
+  return [...nav, ...tools, ...actions];
+}
+
 export function EditorShell({ onHome }: { onHome: () => void }) {
   const doc = useEditor((s) => s.doc);
   const tool = useEditor((s) => s.tool);
@@ -105,11 +143,21 @@ export function EditorShell({ onHome }: { onHome: () => void }) {
   const showLeft = usePrefs((s) => s.showLeftPanel);
   const showRight = usePrefs((s) => s.showRightPanel);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(() => !usePrefs.getState().tourSeen);
   const [addPlantsFor, setAddPlantsFor] = useState<string[] | null>(null);
   const compact = useCompact();
   const [sheet, setSheet] = useState<'layers' | 'details' | null>(null);
   const onHelp = useCallback(() => setHelpOpen(true), []);
-  useShortcuts({ onHelp, enabled: !addPlantsFor && !helpOpen });
+  const onPalette = useCallback(() => setPaletteOpen(true), []);
+  useShortcuts({ onHelp, onPalette, enabled: !addPlantsFor && !helpOpen && !paletteOpen });
+  const commands = useMemo<Command[]>(() => buildCommands({ onHome, onHelp }), [onHome, onHelp]);
+
+  useEffect(() => {
+    const show = () => setTourOpen(true);
+    window.addEventListener('gtk:show-tour', show);
+    return () => window.removeEventListener('gtk:show-tour', show);
+  }, []);
 
   useEffect(() => {
     const onImport = async () => {
@@ -259,9 +307,11 @@ export function EditorShell({ onHome }: { onHome: () => void }) {
         ) : (
           <div className="view" role="tabpanel">
             <Suspense fallback={<div className="view-inner muted">{t('Loading…')}</div>}>
+            {workspace === 'overview' && <DashboardView />}
             {workspace === 'plantings' && <PlantingsView />}
             {workspace === 'calendar' && <CalendarView />}
             {workspace === 'harvest' && <HarvestView />}
+            {workspace === 'shopping' && <SeedShoppingView />}
             {workspace === 'care' && <CareView />}
             {workspace === 'rotation' && <RotationView />}
             {workspace === 'plants' && <PlantDatabaseView />}
@@ -273,6 +323,8 @@ export function EditorShell({ onHome }: { onHome: () => void }) {
       </main>
       <StatusBar />
       <ShortcutsDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands} />
+      <WelcomeTour open={tourOpen} onClose={() => { setTourOpen(false); if (!usePrefs.getState().tourSeen) usePrefs.getState().set({ tourSeen: true }); }} />
       <ContextMenuHost />
       {addPlantsFor && <AddPlantsDialog objectIds={addPlantsFor} onClose={() => setAddPlantsFor(null)} />}
     </div>

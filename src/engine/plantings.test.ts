@@ -7,7 +7,7 @@ import { computeObjectPlantings, resolveShares } from './plantings';
 function planting(id: string, plantId: string, objectId: string, extra: Partial<Planting> = {}): Planting {
   return {
     id, plantId, objectId, season: 2026, variety: '', method: null, areaShare: null, spacing: {},
-    quantityOverride: null, seedQuantityOverride: null, yieldOverride: null, dates: {}, status: 'planned', notes: '',
+    quantityOverride: null, seedQuantityOverride: null, yieldOverride: null, dates: {}, succession: { mode: 'auto' }, status: 'planned', notes: '',
     createdAt: `2026-01-01T00:00:0${id.length}Z`, ...extra,
   };
 }

@@ -9,6 +9,8 @@ import type { PlantLookup } from '../engine/plantings';
 import { generatePlantingCalendar } from '../engine/calendar';
 import { collectRows } from './builders';
 import { addDays, isValidIsoDate } from '../lib/dates';
+import { aggregateSeedList, type SeedListInput } from '../engine/shopping';
+import { plantDisplayName } from '../plants/names';
 
 export function csvCell(v: unknown): string {
   if (v == null) return '';
@@ -53,6 +55,57 @@ export function plantingsCsv(doc: ProjectDoc, lookup: PlantLookup): string {
       r.planting.status,
       r.planting.notes,
     ]),
+  );
+}
+
+/** Builds the shopping-list inputs for a season from the computed plantings. */
+export function seedListInputs(doc: ProjectDoc, lookup: PlantLookup, language = 'en'): SeedListInput[] {
+  return collectRows(doc, lookup).map((r) => ({
+    plantId: r.planting.plantId,
+    variety: r.planting.variety,
+    name: r.plant ? plantDisplayName(r.plant, language) : r.planting.plantId,
+    category: r.plant?.category ?? 'other',
+    bed: r.host.code || r.host.name,
+    plants: r.quantity ?? null,
+    seeds: r.capacity.seeds ?? null,
+    fromSeed: r.rules.method !== 'individual',
+  }));
+}
+
+export function seedListCsv(doc: ProjectDoc, lookup: PlantLookup, language = 'en'): string {
+  const items = aggregateSeedList(seedListInputs(doc, lookup, language));
+  return toCsv(
+    ['plant', 'variety', 'category', 'beds', 'plants', 'plants_complete', 'seeds_min', 'seeds_max', 'from_seed'],
+    items.map((it) => [
+      it.name,
+      it.variety,
+      it.category,
+      it.beds.join(' '),
+      it.plants ?? '',
+      it.plantsComplete ? 'yes' : 'no',
+      it.seeds?.min ?? '',
+      it.seeds?.max ?? '',
+      it.fromSeed ? 'yes' : 'no',
+    ]),
+  );
+}
+
+export function harvestLogCsv(doc: ProjectDoc, lookup: PlantLookup, language = 'en'): string {
+  const rowById = new Map(collectRows(doc, lookup).map((r) => [r.planting.id, r]));
+  const entries = [...doc.harvestLog].sort((a, b) => a.date.localeCompare(b.date));
+  return toCsv(
+    ['date', 'crop', 'variety', 'bed', 'amount_kg', 'note'],
+    entries.map((h) => {
+      const r = rowById.get(h.plantingId);
+      return [
+        h.date,
+        r ? (r.plant ? plantDisplayName(r.plant, language) : r.planting.plantId) : h.plantingId,
+        r?.planting.variety ?? '',
+        r?.host.code ?? '',
+        h.amountKg ?? '',
+        h.note,
+      ];
+    }),
   );
 }
 

@@ -111,6 +111,15 @@ describe('schema migration', () => {
     expect(res.ok && res.migratedFrom).toBe(0);
     expect(() => migrateRawDoc({ ...doc, docVersion: 99 })).toThrow(/newer version/);
   });
+  it('backfills harvestLog when upgrading a v1 document', () => {
+    const { doc } = sampleProject();
+    const { harvestLog: _h, ...rest } = doc;
+    const res = parseStoredDoc({ ...rest, docVersion: 1 });
+    expect(res.ok).toBe(true);
+    expect(res.ok && res.migratedFrom).toBe(1);
+    expect(res.ok && res.doc.harvestLog).toEqual([]);
+    expect(res.ok && res.doc.docVersion).toBe(2);
+  });
   it('runs custom migration chains in order', () => {
     const chain = { 0: (d: Record<string, unknown>) => ({ ...d, a: 1, docVersion: 1 }), 1: (d: Record<string, unknown>) => ({ ...d, b: (d.a as number) + 1, docVersion: 2 }) };
     const { doc } = migrateRawDoc({}, 2, chain);
@@ -154,7 +163,7 @@ describe('project import/export', () => {
     const text = await blob.text();
     const parsed = JSON.parse(text);
     expect(parsed.format).toBe('garden-toolkit-project');
-    expect(parsed.schemaVersion).toBe(1);
+    expect(parsed.schemaVersion).toBe(2);
     expect(parsed.objects[0].geometry).toBeDefined();
     expect(parsed.plants.length).toBe(2); // plant snapshots travel with the project
     const res = await importProjectFile(blob, known);

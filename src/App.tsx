@@ -21,6 +21,8 @@ export function App() {
   const [error, setError] = useState<{ message: string; details: string[] } | null>(null);
   const doc = useEditor((s) => s.doc);
   const theme = usePrefs((s) => s.theme);
+  const palette = usePrefs((s) => s.palette);
+  const darkCanvas = usePrefs((s) => s.darkCanvas);
 
   useEffect(() => {
     void usePlants.getState().load();
@@ -34,6 +36,18 @@ export function App() {
     if (theme === 'system') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    const el = document.documentElement;
+    if (palette && palette !== 'default') el.setAttribute('data-palette', palette);
+    else el.removeAttribute('data-palette');
+  }, [palette]);
+
+  useEffect(() => {
+    const el = document.documentElement;
+    if (darkCanvas) el.setAttribute('data-canvas', 'dark');
+    else el.removeAttribute('data-canvas');
+  }, [darkCanvas]);
 
   useEffect(() => {
     let cancelled = false;

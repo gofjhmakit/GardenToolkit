@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { History, MapPin, RotateCcw, Trash2, HardDrive, StickyNote, Plus } from 'lucide-react';
 import { useEditor } from '../../editor/store';
 import { CLIMATE_PRESETS, frostFreeDays } from '../../engine/climate';
-import { Field, NumberInput, Select, TextInput, LengthInput } from '../components/Fields';
+import { Field, NumberInput, Select, TextInput, LengthInput, Checkbox } from '../components/Fields';
 import { deleteSnapshot, listSnapshots } from '../../persistence/projectRepo';
 import { restoreSnapshot } from '../../app/projectActions';
 import { confirmAsync, toast } from '../components/feedback';
@@ -11,6 +11,7 @@ import type { SnapshotRecord } from '../../persistence/db';
 import type { LocationSettings } from '../../domain/project';
 import { newId } from '../../lib/ids';
 import { usePrefs } from '../../app/prefs';
+import type { Palette } from '../../app/prefs';
 import { LANGUAGES, setLanguage, t } from '../../i18n';
 import { flushSave } from '../../app/autosave';
 
@@ -23,6 +24,8 @@ export function SettingsView() {
   const ffd = frostFreeDays(loc);
   const lang = usePrefs((s) => s.language);
   const theme = usePrefs((s) => s.theme);
+  const palette = usePrefs((s) => s.palette);
+  const darkCanvas = usePrefs((s) => s.darkCanvas);
   return (
     <div className="view-inner" style={{ maxWidth: 900 }}>
       <h1>{t('Garden settings')}</h1>
@@ -34,8 +37,21 @@ export function SettingsView() {
         </div>
         <Field label={t('Description')}>{(id) => <TextInput id={id} multiline maxLength={5000} value={doc.meta.description} onChange={(v) => commit('Edit description', (d) => void (d.meta.description = v), 'project-desc')} />}</Field>
         <div className="grid3">
-          <Field label={t('Theme')}>
+          <Field label={t('Appearance')}>
             {(id) => <Select<'system' | 'light' | 'dark'> id={id} value={theme} options={[{ value: 'system', label: t('Match system') }, { value: 'light', label: t('Light') }, { value: 'dark', label: t('Dark') }]} onChange={(v) => v && usePrefs.getState().set({ theme: v })} />}
+          </Field>
+          <Field label={t('Colour theme')} hint={t('Changes the accent colour throughout the app. High contrast strengthens text and outlines for readability.')}>
+            {(id) => <Select<Palette> id={id} value={palette} options={[
+              { value: 'default', label: t('Stone & Fir (default)') },
+              { value: 'spring', label: t('Blossom (spring)') },
+              { value: 'summer', label: t('Sea (summer)') },
+              { value: 'autumn', label: t('Harvest (autumn)') },
+              { value: 'winter', label: t('Frost (winter)') },
+              { value: 'high-contrast', label: t('High contrast') },
+            ]} onChange={(v) => v && usePrefs.getState().set({ palette: v })} />}
+          </Field>
+          <Field label={t('Drawing canvas')} hint={t('Night paper is easier on the eyes on screen. Printed and exported plans always use light paper.')}>
+            {() => <Checkbox checked={darkCanvas} onChange={(v) => usePrefs.getState().set({ darkCanvas: v })} label={t('Dark “night paper” canvas')} />}
           </Field>
           <Field label={t('Units')}>
             {(id) => <Select<'metric' | 'imperial'> id={id} value={doc.settings.unitSystem} options={[{ value: 'metric', label: t('Metric (m, cm, m²)') }, { value: 'imperial', label: t('Imperial (ft, in, ft²)') }]} onChange={(v) => v && commit('Units', (d) => void (d.settings.unitSystem = v))} />}

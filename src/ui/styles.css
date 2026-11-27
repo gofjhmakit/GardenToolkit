@@ -224,6 +224,92 @@
 }
 
 /* --------------------------------------------------------------------------
+   2b. Colour themes (palettes) — data-palette on <html>
+   Seasonal palettes swap only the accent family; the proven neutral ramp and
+   the cobalt selection colour are kept, so contrast stays guaranteed. High
+   contrast overrides the neutrals too. All verified with .work/tools/contrast.mjs.
+   Light values are the base; dark appearance overrides follow (forced + system),
+   mirroring the light/dark blocks above.
+   -------------------------------------------------------------------------- */
+/* Seasonal — light base */
+:root[data-palette='spring'] { --accent: #b23a6f; --accent-hover: #9a2f5e; --accent-soft: #f6e4ec; --accent-text: #ffffff; }
+:root[data-palette='summer'] { --accent: #0f6d7d; --accent-hover: #0b5b69; --accent-soft: #dcecef; --accent-text: #ffffff; }
+:root[data-palette='autumn'] { --accent: #9a5412; --accent-hover: #83460c; --accent-soft: #f6e8d6; --accent-text: #ffffff; }
+:root[data-palette='winter'] { --accent: #6a3f8f; --accent-hover: #5a3479; --accent-soft: #efe6f6; --accent-text: #ffffff; }
+
+/* High contrast — light base (overrides neutrals) */
+:root[data-palette='high-contrast'] {
+  --bg: #ffffff; --panel: #ffffff; --panel-2: #f2f2f2; --raised: #ffffff; --field: #ffffff;
+  --border: #595959; --border-strong: #000000; --border-control: #000000;
+  --text: #000000; --text-2: #1a1a1a; --muted: #2b2b2b;
+  --hover: rgba(0, 0, 0, 0.09); --pressed: rgba(0, 0, 0, 0.16);
+  --accent: #0a5132; --accent-hover: #063b24; --accent-soft: #d4e8dd; --accent-text: #ffffff;
+  --select: #0033cc; --select-soft: rgba(0, 51, 204, 0.16); --focus-color: #0033cc;
+  --warn: #7a3b00; --warn-soft: #ffe9d1; --danger: #a60000; --danger-soft: #ffe1e1;
+  --ok: #0a5132; --ok-soft: #d4e8dd; --info: #003a66; --info-soft: #dcecf7;
+  --cv-select: #0033cc; --cv-select-fill: rgba(0, 51, 204, 0.1);
+  --ring-field: 0 0 0 3px rgba(0, 51, 204, 0.4);
+  --scroll-thumb: rgba(0, 0, 0, 0.45); --scroll-thumb-hover: rgba(0, 0, 0, 0.65);
+}
+
+/* Palettes — dark appearance (forced via data-theme='dark') */
+:root[data-palette='spring'][data-theme='dark'] { --accent: #e487ad; --accent-hover: #efa0c0; --accent-soft: #3a2029; --accent-text: #2a0d19; }
+:root[data-palette='summer'][data-theme='dark'] { --accent: #5cc0d4; --accent-hover: #78cfe0; --accent-soft: #15323a; --accent-text: #06222a; }
+:root[data-palette='autumn'][data-theme='dark'] { --accent: #dc9a4e; --accent-hover: #e8ad68; --accent-soft: #3a2b16; --accent-text: #241603; }
+:root[data-palette='winter'][data-theme='dark'] { --accent: #c79de4; --accent-hover: #d4b2ec; --accent-soft: #2c1f3a; --accent-text: #1a0b26; }
+:root[data-palette='high-contrast'][data-theme='dark'] {
+  --bg: #000000; --panel: #000000; --panel-2: #121212; --raised: #0a0a0a; --field: #0a0a0a;
+  --border: #8a8a8a; --border-strong: #ffffff; --border-control: #ffffff;
+  --text: #ffffff; --text-2: #ededed; --muted: #d6d6d6;
+  --hover: rgba(255, 255, 255, 0.12); --pressed: rgba(255, 255, 255, 0.2);
+  --accent: #79e2a3; --accent-hover: #9aecbb; --accent-soft: #0c2a1a; --accent-text: #00140a;
+  --select: #9db4ff; --select-soft: rgba(157, 180, 255, 0.22); --focus-color: #9db4ff;
+  --warn: #ffbf66; --warn-soft: #3a2a12; --danger: #ff9a8f; --danger-soft: #3a1814;
+  --ok: #79e2a3; --ok-soft: #0c2a1a; --info: #9cc8ff; --info-soft: #0e2238;
+  --cv-select: #0033cc; --cv-select-fill: rgba(0, 51, 204, 0.1);
+  --ring-field: 0 0 0 3px rgba(157, 180, 255, 0.45);
+  --scroll-thumb: rgba(255, 255, 255, 0.5); --scroll-thumb-hover: rgba(255, 255, 255, 0.72);
+  color-scheme: dark;
+}
+
+/* Palettes — dark appearance (system preference, unless forced light) */
+@media (prefers-color-scheme: dark) {
+  :root[data-palette='spring']:not([data-theme='light']) { --accent: #e487ad; --accent-hover: #efa0c0; --accent-soft: #3a2029; --accent-text: #2a0d19; }
+  :root[data-palette='summer']:not([data-theme='light']) { --accent: #5cc0d4; --accent-hover: #78cfe0; --accent-soft: #15323a; --accent-text: #06222a; }
+  :root[data-palette='autumn']:not([data-theme='light']) { --accent: #dc9a4e; --accent-hover: #e8ad68; --accent-soft: #3a2b16; --accent-text: #241603; }
+  :root[data-palette='winter']:not([data-theme='light']) { --accent: #c79de4; --accent-hover: #d4b2ec; --accent-soft: #2c1f3a; --accent-text: #1a0b26; }
+  :root[data-palette='high-contrast']:not([data-theme='light']) {
+    --bg: #000000; --panel: #000000; --panel-2: #121212; --raised: #0a0a0a; --field: #0a0a0a;
+    --border: #8a8a8a; --border-strong: #ffffff; --border-control: #ffffff;
+    --text: #ffffff; --text-2: #ededed; --muted: #d6d6d6;
+    --hover: rgba(255, 255, 255, 0.12); --pressed: rgba(255, 255, 255, 0.2);
+    --accent: #79e2a3; --accent-hover: #9aecbb; --accent-soft: #0c2a1a; --accent-text: #00140a;
+    --select: #9db4ff; --select-soft: rgba(157, 180, 255, 0.22); --focus-color: #9db4ff;
+    --warn: #ffbf66; --warn-soft: #3a2a12; --danger: #ff9a8f; --danger-soft: #3a1814;
+    --ok: #79e2a3; --ok-soft: #0c2a1a; --info: #9cc8ff; --info-soft: #0e2238;
+    --cv-select: #0033cc; --cv-select-fill: rgba(0, 51, 204, 0.1);
+    --ring-field: 0 0 0 3px rgba(157, 180, 255, 0.45);
+    --scroll-thumb: rgba(255, 255, 255, 0.5); --scroll-thumb-hover: rgba(255, 255, 255, 0.72);
+    color-scheme: dark;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2c. Night-paper canvas — data-canvas='dark' on <html>
+   On-screen comfort mode: dark drafting paper with light ink. Object fills stay
+   as designed (each stroke is >=3.2:1 against its own fill, so shapes read on any
+   paper). Rulers sit on panel chrome, so their tokens are left untouched. Placed
+   last so it wins the --canvas-bg tie against the dark-appearance block.
+   -------------------------------------------------------------------------- */
+:root[data-canvas='dark'] {
+  --canvas-bg: #262521;
+  --cv-ink: #ece7db;
+  --cv-halo: #1b1a15;
+  --cv-grid-ink: #a39a86;
+  --cv-trunk: #caa884;
+}
+
+/* --------------------------------------------------------------------------
    3. Base
    -------------------------------------------------------------------------- */
 *,
@@ -604,6 +690,9 @@ p {
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+}
+.field.grow {
+  flex: 1 1 180px;
 }
 .field > label,
 .field-label {
@@ -2916,4 +3005,100 @@ html {
     transform: translateY(24px);
     opacity: 0;
   }
+}
+
+/* --------------------------------------------------------------------------
+   Command palette (⌘/Ctrl-K) — EditorShell/CommandPalette.tsx
+   -------------------------------------------------------------------------- */
+.cmdk-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding-top: 12vh;
+  background: var(--backdrop);
+  backdrop-filter: blur(2px);
+  animation: gt-fade-in var(--dur-3) var(--ease-out);
+}
+.cmdk {
+  width: min(560px, calc(100vw - 32px));
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  animation: gt-dialog-in var(--dur-3) var(--ease-out);
+}
+.cmdk-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  height: 48px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+}
+.cmdk-search > input {
+  flex: 1;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-lg);
+}
+.cmdk-list {
+  overflow-y: auto;
+  padding: 6px;
+}
+.cmdk-empty {
+  padding: 18px;
+  text-align: center;
+  font-size: var(--fs-sm);
+}
+.cmdk-group {
+  padding: 8px 8px 4px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.cmdk-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text);
+}
+.cmdk-item[data-active='true'] {
+  background: var(--select-soft);
+  box-shadow: inset 2px 0 0 var(--select);
+}
+.cmdk-icon {
+  display: inline-flex;
+  color: var(--text-2);
+}
+.cmdk-item[data-active='true'] .cmdk-icon {
+  color: var(--accent);
+}
+.cmdk-label {
+  flex: 1;
+  font-size: var(--fs-md);
+}
+.cmdk-hint {
+  font-size: var(--fs-2xs);
+  color: var(--muted);
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--radius-xs);
+  padding: 1px 5px;
+  background: var(--panel-2);
 }

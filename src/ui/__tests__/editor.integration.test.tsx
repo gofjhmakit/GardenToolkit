@@ -5,6 +5,7 @@ import { EditorShell } from '../editor/EditorShell';
 import { FeedbackHost } from '../components/feedback';
 import { useEditor, type Workspace } from '../../editor/store';
 import { usePlants } from '../../app/plantStore';
+import { usePrefs } from '../../app/prefs';
 import { loadCoreCatalog } from '../../test/fixtures';
 import { createProject, makeObject } from '../../domain/projectFactory';
 import { addObjects, assignPlant } from '../../editor/commands';
@@ -34,6 +35,8 @@ function renderShell() {
 
 beforeEach(() => {
   usePlants.setState({ catalog: loadCoreCatalog(), version: 1, status: 'ready', favourites: new Set(), recents: [] });
+  // The first-run welcome tour would otherwise open over the editor during tests.
+  usePrefs.setState({ tourSeen: true });
 });
 
 describe('editor shell integration', () => {

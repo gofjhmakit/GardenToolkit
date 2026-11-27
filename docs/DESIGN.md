@@ -101,6 +101,24 @@ The canvas stays **paper in dark mode**, dimmed to `#D7D2C5`, so the object pale
 
 All text pairs meet AA (4.5:1), and all control boundaries and focus indicators reach at least 3:1. `.btn` outlines (`--border-strong`) are decorative, since the label identifies the button. The toolbar `kind-select` rests on `--border`, and its chevron and text identify it.
 
+### Alternative colour themes (`data-palette`, `data-canvas`)
+
+Two orthogonal axes layer on top of the light/dark **appearance** (`data-theme`), set from the preferences in Settings and applied as attributes on `<html>` in `App.tsx`:
+
+- **Colour theme** (`data-palette`): the seasonal palettes (`spring` Blossom, `summer` Sea, `autumn` Harvest, `winter` Frost) swap **only the accent family** (`--accent`, `--accent-hover`, `--accent-soft`, `--accent-text`). The proven neutral ramp and the cobalt selection colour are deliberately kept, so contrast stays guaranteed and selection never reads as the accent. Each accent appears across a lot of surface (primary buttons, the active tool, active tab, brand, toggles), so an accent swap alone re-skins the app convincingly. `high-contrast` additionally overrides the neutrals (pure black/white text, `#000`/`#fff` strong outlines, stronger scroll thumbs and focus rings) in both light and dark. Each palette has light-base and dark-override blocks mirroring the appearance blocks above.
+- **Night-paper canvas** (`data-canvas='dark'`): an on-screen comfort mode that makes the drawing paper dark (`--canvas-bg #262521`) with light ink (`--cv-ink`), a dark label halo and a lighter grid. The object fills/strokes are **unchanged** — each stroke is already ≥3.2:1 against *its own fill*, so shapes stay legible on any paper, and the light fills read like map tiles on dark. Rulers sit on the panel chrome, so their tokens are left untouched. Printed/exported plans always use light paper (the export path doesn't read these attributes), which is correct for printing.
+
+Seasonal accents verified ≥4.5:1 on `--panel`, `--panel-2`, `--bg` and `--accent-soft`, with accent-text ≥4.5:1 on the accent, in both appearances; high-contrast text reaches ≥14:1. The checker is `.work/tools/contrast.mjs`.
+
+| Palette | Light accent | Dark accent |
+|---|---|---|
+| Stone & Fir (default) | `#2D6A4B` | `#6DBA8A` |
+| Blossom (spring) | `#B23A6F` | `#E487AD` |
+| Sea (summer) | `#0F6D7D` | `#5CC0D4` |
+| Harvest (autumn) | `#9A5412` | `#DC9A4E` |
+| Frost (winter) | `#6A3F8F` | `#C79DE4` |
+| High contrast | `#0A5132` on `#FFFFFF` | `#79E2A3` on `#000000` |
+
 ---
 
 ## 3. Typography

@@ -5,6 +5,7 @@ import { compatibleKinds, kindInfo } from '../../domain/objectKinds';
 import { IRRIGATION_TYPES, SOIL_TYPES, type GardenObject, type ObjectKind } from '../../domain/project';
 import { shapeArea, shapePerimeter, dist, polylineLength } from '../../domain/geometry';
 import { formatArea, formatLength, formatVolumeLitres, inputUnit } from '../../domain/units';
+import { bedMaterials, mulchEstimate } from '../../engine/materials';
 import { changeKind, deleteObjects, moveToLayer, updateObject } from '../../editor/commands';
 import { Field, LengthInput, NumberInput, Select, TextInput, Checkbox } from '../components/Fields';
 import { useObjectPlantings } from '../../app/computed';
@@ -241,13 +242,27 @@ export function ObjectInspector({ id }: { id: string }) {
               )}
             </Field>
           )}
-          {o.props.heightMm && area > 0 && (o.kind === 'raised-bed' || o.kind === 'planter') && (
+          {o.props.heightMm && area > 0 && (o.kind === 'raised-bed' || o.kind === 'planter') && (() => {
+            const m = bedMaterials(area, perimeter, o.props.heightMm);
+            return (
+              <div className="callout">
+                <div>
+                  <strong>{t('Materials estimate')}</strong>
+                  <ul className="small" style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+                    <li>{t('Soil/compost to fill: {{volume}} (~{{bags}} × 50 L bags)', { volume: formatVolumeLitres(area * o.props.heightMm), bags: m.soilBags })}</li>
+                    <li>{t('Edging: {{length}} run, {{courses}} course(s) → ~{{boards}} boards (2.4 m)', { length: formatLength(perimeter, units), courses: m.edgingCourses, boards: m.edgingBoards })}</li>
+                    <li>{t('Mulch 5 cm top layer: {{volume}} (~{{bags}} × 50 L bags)', { volume: formatVolumeLitres(area * 50), bags: m.mulchBags })}</li>
+                  </ul>
+                  <div className="tiny muted">{t('Assumes 50 L bags, 15 cm × 2.4 m edging boards and a 5 cm mulch layer.')}</div>
+                </div>
+              </div>
+            );
+          })()}
+          {area > 0 && info.plantable && !['tree', 'shrub', 'raised-bed', 'planter', 'lawn', 'orchard'].includes(o.kind) && (
             <div className="callout">
               <div>
-                <strong>{t('Materials estimate')}</strong>
-                <div className="small">
-                  {t('Soil/compost to fill: {{volume}} · Edging length: {{length}}', { volume: formatVolumeLitres(area * o.props.heightMm), length: formatLength(perimeter, units) })}
-                </div>
+                <strong>{t('Mulch estimate')}</strong>
+                <div className="small">{t('A 5 cm top layer needs {{volume}} (~{{bags}} × 50 L bags).', { volume: formatVolumeLitres(area * 50), bags: mulchEstimate(area).mulchBags })}</div>
               </div>
             </div>
           )}

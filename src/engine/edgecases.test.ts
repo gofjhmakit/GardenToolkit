@@ -83,7 +83,7 @@ describe('capacity edge cases', () => {
 describe('plantings resolution', () => {
   const planting = (extra: Partial<Planting>): Planting => ({
     id: 'p', plantId: 'solanum-lycopersicum', objectId: 'o', season: 2026, variety: '', method: null, areaShare: null, spacing: {}, quantityOverride: null,
-    seedQuantityOverride: null, yieldOverride: null, dates: {}, status: 'planned', notes: '', createdAt: '2026-01-01T00:00:00Z', ...extra,
+    seedQuantityOverride: null, yieldOverride: null, dates: {}, succession: { mode: 'auto' }, status: 'planned', notes: '', createdAt: '2026-01-01T00:00:00Z', ...extra,
   });
   it('defaults methods by host and plant', () => {
     const doc = createProject('x');

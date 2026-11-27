@@ -15,6 +15,8 @@ type Migration = (doc: RawDoc) => RawDoc;
  */
 export const DOC_MIGRATIONS: Record<number, Migration> = {
   0: (doc) => ({ ...doc, docVersion: 1 }),
+  // v1 → v2 adds harvestLog; the schema's default ([]) backfills it, so this just bumps the version.
+  1: (doc) => ({ ...doc, docVersion: 2 }),
 };
 
 export class MigrationError extends Error {}
@@ -95,5 +97,6 @@ export function repairReferences(doc: ProjectDoc): ProjectDoc {
   }
   const plantings = Object.fromEntries(Object.entries(doc.plantings).filter(([, p]) => hasObject(p.objectId)));
   const customTasks = doc.customTasks.map((t) => (t.objectId && !hasObject(t.objectId) ? { ...t, objectId: null } : t));
-  return { ...doc, layers: newLayers, objects, plantings, customTasks };
+  const harvestLog = doc.harvestLog.filter((h) => Object.hasOwn(plantings, h.plantingId));
+  return { ...doc, layers: newLayers, objects, plantings, customTasks, harvestLog };
 }

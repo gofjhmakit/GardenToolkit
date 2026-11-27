@@ -163,6 +163,7 @@ export function MenuBar({ onHome, onHelp, compact = false }: { onHome: () => voi
     ],
     help: () => [
       { label: t('Keyboard shortcuts'), shortcut: '?', onSelect: onHelp },
+      { label: t('Welcome tour'), onSelect: () => window.dispatchEvent(new CustomEvent('gtk:show-tour')) },
       { label: t('Plant data sources & licences'), onSelect: () => s.setWorkspace('plants') },
       { type: 'separator' },
       { type: 'label', label: `Garden Toolkit ${APP_VERSION}` },

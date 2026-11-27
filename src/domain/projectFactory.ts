@@ -63,6 +63,7 @@ export function createProject(
     calendarOverrides: {},
     customTasks: [],
     rotationHistory: [],
+    harvestLog: [],
     notes: [],
     embeddedPlants: {},
   };

@@ -37,7 +37,7 @@
 - Plan as SVG/PNG, data as CSV, and HTML previews of every document.
 
 **Platform**
-- Light and dark themes; accessibility (semantic controls, focus rings, keyboard access, axe checks in CI).
+- Light and dark themes, plus a high-contrast colour theme, four seasonal accent palettes (Blossom, Sea, Harvest, Frost) and an optional dark "night-paper" drawing canvas — all chosen in Settings and verified for WCAG contrast. Accessibility (semantic controls, focus rings, keyboard access, axe checks in CI).
 - Full Finnish translation (UI, reports, number and date formats, plant names and plant texts) with a language switch in Settings.
 
 ## Known limitations / next steps

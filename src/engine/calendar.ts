@@ -210,22 +210,31 @@ export function generatePlantingCalendar(
     const sTrans = !useDirect && transplant ? push('transplant', transplant, planting.dates.transplant) : null;
     const sOut = plantOut ? push('plant-out', plantOut, planting.dates.transplant) : null;
 
-    if (sDirect && t.successionIntervalDays && direct) {
-      const interval = t.successionIntervalDays.max;
-      let d = addDays(sDirect.start, interval);
-      let n = 1;
-      while (d <= direct.end && n <= 6) {
-        events.push({
-          ...sDirect,
-          id: `${planting.id}:succession-${n}`,
-          type: 'succession',
-          title: eventTitle('succession', label, where),
-          start: d,
-          end: null,
-          basis: tr('Every {{min}}–{{max}} days while the sowing window lasts', { min: t.successionIntervalDays.min, max: t.successionIntervalDays.max }),
-        });
-        d = addDays(d, interval);
-        n++;
+    const succ = planting.succession;
+    if (sDirect && direct && succ.mode !== 'off') {
+      const custom = succ.mode === 'custom';
+      const interval = custom ? (succ.intervalDays ?? t.successionIntervalDays?.max ?? null) : (t.successionIntervalDays?.max ?? null);
+      const limit = custom ? (succ.count ?? 6) : 6;
+      if (interval && interval > 0) {
+        const basis = custom
+          ? tr('Every {{days}} days, {{count}} more sowings (your setting)', { days: interval, count: limit })
+          : tr('Every {{min}}–{{max}} days while the sowing window lasts', { min: t.successionIntervalDays!.min, max: t.successionIntervalDays!.max });
+        let d = addDays(sDirect.start, interval);
+        let n = 1;
+        // Auto mode stops at the sowing window end; a custom count overrides it.
+        while (n <= limit && (custom || d <= direct.end)) {
+          events.push({
+            ...sDirect,
+            id: `${planting.id}:succession-${n}`,
+            type: 'succession',
+            title: eventTitle('succession', label, where),
+            start: d,
+            end: null,
+            basis,
+          });
+          d = addDays(d, interval);
+          n++;
+        }
       }
     }
 

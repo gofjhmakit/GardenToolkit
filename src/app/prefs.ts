@@ -4,12 +4,22 @@
  */
 import { create } from 'zustand';
 
+/** Colour theme (accent family + high-contrast). Layered on top of the light/dark appearance. */
+export type Palette = 'default' | 'spring' | 'summer' | 'autumn' | 'winter' | 'high-contrast';
+
 export interface Prefs {
   wheel: 'zoom' | 'pan';
   language: string;
   showLeftPanel: boolean;
   showRightPanel: boolean;
+  /** Light/dark appearance of the chrome. */
   theme: 'system' | 'light' | 'dark';
+  /** Accent/high-contrast colour theme, independent of light/dark. */
+  palette: Palette;
+  /** Dark "night paper" drawing canvas (on-screen only; exports stay on light paper). */
+  darkCanvas: boolean;
+  /** Whether the first-run welcome tour has been shown. */
+  tourSeen: boolean;
 }
 
 const KEY = 'garden-toolkit:prefs';
@@ -22,7 +32,7 @@ function defaultLanguage(): string {
   }
 }
 
-const DEFAULTS: Prefs = { wheel: 'zoom', language: defaultLanguage(), showLeftPanel: true, showRightPanel: true, theme: 'system' };
+const DEFAULTS: Prefs = { wheel: 'zoom', language: defaultLanguage(), showLeftPanel: true, showRightPanel: true, theme: 'system', palette: 'default', darkCanvas: false, tourSeen: false };
 
 export function loadPrefs(): Prefs {
   try {

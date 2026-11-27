@@ -1,16 +1,26 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { Download, Plus, Trash2 } from 'lucide-react';
 import { useEditor } from '../../editor/store';
-import { usePlantingRows } from '../../app/computed';
+import { usePlantingRows, type PlantingRow } from '../../app/computed';
 import { usePlantLookup } from '../../app/lookup';
 import { generatePlantingCalendar } from '../../engine/calendar';
 import { sumHarvest } from '../../engine/harvest';
-import { formatRange, type Range } from '../../domain/range';
-import { formatDateRange, MONTH_NAMES, parseIso } from '../../lib/dates';
+import { formatRange, midpoint, type Range } from '../../domain/range';
+import { formatDate, formatDateRange, isoDate, MONTH_NAMES, parseIso } from '../../lib/dates';
 import { plantDisplayName } from '../../plants/names';
+import { newId } from '../../lib/ids';
+import { harvestLogCsv } from '../../reports/csv';
+import { downloadText, safeFileName } from '../../lib/download';
+import { Field, NumberInput, Select, TextInput } from '../components/Fields';
 import { Stat } from './PlantingsView';
 import { ConfidenceBadge } from '../panels/PlantingCard';
 import { plantColor } from '../plantColors';
-import { t, tn } from '../../i18n';
+import { language, t, tn } from '../../i18n';
+
+function todayIso(): string {
+  const d = new Date();
+  return isoDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
+}
 
 export function HarvestView() {
   const doc = useEditor((s) => s.doc)!;
@@ -18,6 +28,9 @@ export function HarvestView() {
   const lookup = usePlantLookup();
   const cal = useMemo(() => generatePlantingCalendar(doc, lookup), [doc, lookup]);
   const total = sumHarvest(rows.map((r) => r.harvest));
+  const seasonPlantingIds = new Set(rows.map((r) => r.planting.id));
+  const seasonLog = doc.harvestLog.filter((h) => seasonPlantingIds.has(h.plantingId));
+  const logged = seasonLog.reduce((s, h) => s + (h.amountKg ?? 0), 0);
   const byPlant = new Map<string, { name: string; qty: number; qtyUnknown: boolean; total: Range | null; excluded: number; windows: { start: string; end: string | null }[]; areas: string[]; confidence: string; color: string; assumptions: string[] }>();
   for (const r of rows) {
     const key = `${r.planting.plantId}|${r.planting.variety}`;
@@ -47,6 +60,7 @@ export function HarvestView() {
       </div>
       <div className="stat-grid">
         <Stat label={t('Estimated total harvest')} value={total.total ? `${formatRange(total.total)} kg` : '—'} sub={t('a range, not a guarantee')} />
+        <Stat label={t('Logged so far')} value={`${logged.toFixed(logged > 0 && logged < 10 ? 1 : 0)} kg`} sub={total.total && logged > 0 ? t('{{percent}}% of the estimate', { percent: Math.round((logged / midpoint(total.total)) * 100) }) : t('{{count}} entries', { count: seasonLog.length })} />
         <Stat label={t('Crops with yield data')} value={String(total.included)} />
         <Stat label={t('Without yield data')} value={String(total.excluded)} sub={t('excluded from the total')} />
       </div>
@@ -99,9 +113,91 @@ export function HarvestView() {
           </table>
         </div>
       )}
+      <HarvestLogSection rows={rows} estimate={total.total} log={seasonLog} />
+
       <p className="small muted">
-        {t('To record your own expectations, open a planting in the Design inspector (Variety, dates, yield & notes) and set “Your expected yield”. Harvest logging (actual vs. estimated) is planned; the data model keeps estimates and overrides separate to make that possible.')}
+        {t('Tip: set “Your expected yield” on a planting in the Design inspector to override the estimate. Logged harvests above are your actuals and are kept with the project.')}
       </p>
     </div>
+  );
+}
+
+function HarvestLogSection({ rows, estimate, log }: { rows: PlantingRow[]; estimate: Range | null; log: { id: string; plantingId: string; date: string; amountKg: number | null; note: string }[] }) {
+  const doc = useEditor((s) => s.doc)!;
+  const lookup = usePlantLookup();
+  const options = rows.map((r) => ({
+    value: r.planting.id,
+    label: `${r.plant ? plantDisplayName(r.plant) : r.planting.plantId}${r.planting.variety ? ` ‘${r.planting.variety}’` : ''} — ${r.host.code}`,
+  }));
+  const labelFor = new Map(options.map((o) => [o.value, o.label]));
+  const [pid, setPid] = useState(options[0]?.value ?? '');
+  const [date, setDate] = useState(todayIso());
+  const [amount, setAmount] = useState<number | undefined>(undefined);
+  const [note, setNote] = useState('');
+
+  const add = () => {
+    if (!pid) return;
+    useEditor.getState().commit('Log harvest', (d) => {
+      d.harvestLog.push({ id: newId('harvest'), plantingId: pid, date, amountKg: amount ?? null, note: note.trim() });
+    });
+    setAmount(undefined);
+    setNote('');
+  };
+  const del = (id: string) =>
+    useEditor.getState().commit('Delete harvest log entry', (d) => { d.harvestLog = d.harvestLog.filter((h) => h.id !== id); });
+
+  const sorted = [...log].sort((a, b) => b.date.localeCompare(a.date));
+  const logged = log.reduce((s, h) => s + (h.amountKg ?? 0), 0);
+
+  return (
+    <section className="card col" style={{ marginTop: 16 }}>
+      <div className="row">
+        <h2 style={{ flex: 1 }}>{t('Harvest log')}</h2>
+        {log.length > 0 && (
+          <button className="btn sm" onClick={() => downloadText(harvestLogCsv(doc, lookup, language()), `${safeFileName(doc.meta.name)}-harvest-log.csv`, 'text/csv')}>
+            <Download size={13} />{' '}{t('CSV')}
+          </button>
+        )}
+      </div>
+      <p className="small muted">{t('Record what you actually pick. Totals above compare your logged harvest against the estimate.')}</p>
+
+      {options.length === 0 ? (
+        <p className="muted small">{t('Add plants to your beds first, then log what you harvest.')}</p>
+      ) : (
+        <form className="row wrap" style={{ alignItems: 'flex-end', gap: 8 }} onSubmit={(e) => { e.preventDefault(); add(); }}>
+          <Field label={t('Crop')} className="grow">{(id) => <Select id={id} value={pid} options={options} onChange={(v) => v && setPid(v)} />}</Field>
+          <Field label={t('Date')}>{(id) => <input id={id} className="input" type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} style={{ width: 150 }} />}</Field>
+          <Field label={t('Amount (kg)')}>{(id) => <NumberInput id={id} value={amount} min={0} digits={2} allowEmpty placeholder={t('optional')} onCommit={(v) => setAmount(v ?? undefined)} />}</Field>
+          <Field label={t('Note')} className="grow">{(id) => <TextInput id={id} value={note} maxLength={2000} onChange={setNote} placeholder={t('e.g. first pick, slug damage')} />}</Field>
+          <button className="btn primary" type="submit"><Plus size={14} />{' '}{t('Log harvest')}</button>
+        </form>
+      )}
+
+      {sorted.length > 0 && (
+        <div className="card flush" style={{ marginTop: 4 }}>
+          <table className="table">
+            <thead>
+              <tr><th>{t('Date')}</th><th>{t('Crop')}</th><th className="r">{t('Amount')}</th><th>{t('Note')}</th><th aria-label={t('Actions')} /></tr>
+            </thead>
+            <tbody>
+              {sorted.map((h) => (
+                <tr key={h.id}>
+                  <td className="num">{formatDate(h.date)}</td>
+                  <td>{labelFor.get(h.plantingId) ?? h.plantingId}</td>
+                  <td className="r num">{h.amountKg != null ? `${h.amountKg.toLocaleString()} kg` : '—'}</td>
+                  <td className="small muted">{h.note}</td>
+                  <td className="r">
+                    <button className="icon-btn sm" aria-label={t('Delete harvest log entry')} onClick={() => del(h.id)}><Trash2 size={13} /></button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr><td colSpan={2} className="muted small">{t('{{count}} entries', { count: sorted.length })}</td><td className="r num"><strong>{logged.toFixed(logged > 0 && logged < 10 ? 1 : 0)} kg</strong></td><td colSpan={2} className="muted small">{estimate ? t('vs {{range}} kg estimated', { range: formatRange(estimate) }) : ''}</td></tr>
+            </tfoot>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }

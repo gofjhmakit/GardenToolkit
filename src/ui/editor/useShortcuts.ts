@@ -76,11 +76,12 @@ export const SHORTCUTS: ShortcutDoc[] = [
   { keys: 'K', label: t('Calibrate blueprint scale'), group: t('Tools') },
   { keys: 'Mod (hold)', label: t('Temporarily disable snapping while dragging'), group: t('Tools') },
   { keys: 'Alt+drag', label: t('Duplicate while moving'), group: t('Tools') },
+  { keys: 'Mod+K', label: t('Command palette'), group: t('Help') },
   { keys: '?', label: t('Show keyboard shortcuts'), group: t('Help') },
 ];
 
 /** Global editor keyboard shortcuts (platform-aware: ⌘ on macOS, Ctrl elsewhere). */
-export function useShortcuts(opts: { onHelp: () => void; enabled: boolean }) {
+export function useShortcuts(opts: { onHelp: () => void; onPalette?: () => void; enabled: boolean }) {
   useEffect(() => {
     if (!opts.enabled) return;
     const onKey = async (e: KeyboardEvent) => {
@@ -95,6 +96,11 @@ export function useShortcuts(opts: { onHelp: () => void; enabled: boolean }) {
         const doc = editorApi.getState().doc;
         if (doc) await createSnapshot(doc, 'Saved version', false);
         s.showFlash(t('Saved locally and stored a version snapshot'));
+        return;
+      }
+      if (mod && key === 'k') {
+        e.preventDefault();
+        opts.onPalette?.();
         return;
       }
       if (isEditableTarget(e.target)) return;

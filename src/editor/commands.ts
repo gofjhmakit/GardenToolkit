@@ -485,6 +485,7 @@ export function assignPlant(
       seedQuantityOverride: null,
       yieldOverride: null,
       dates: {},
+      succession: { mode: 'auto' },
       status: 'planned',
       notes: '',
       // Monotonic timestamps keep creation order stable for area splitting.
@@ -498,10 +499,11 @@ export function assignPlant(
 export function updatePlanting(doc: ProjectDoc, id: string, patch: Partial<Omit<Planting, 'id'>>): void {
   const p = doc.plantings[id];
   if (!p) return;
-  const { spacing, dates, ...rest } = patch;
+  const { spacing, dates, succession, ...rest } = patch;
   Object.assign(p, rest);
   if (spacing) p.spacing = { ...p.spacing, ...spacing };
   if (dates) p.dates = { ...p.dates, ...dates };
+  if (succession) p.succession = { ...p.succession, ...succession };
 }
 
 export function removePlantings(doc: ProjectDoc, ids: readonly string[]): void {

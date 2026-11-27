@@ -21,7 +21,7 @@ export const EVENT_COLORS: Record<CalendarEvent['type'], string> = {
   custom: '#814AAB',
 };
 
-const TYPE_LABELS: Record<CalendarEvent['type'], string> = {
+export const TYPE_LABELS: Record<CalendarEvent['type'], string> = {
   prepare: t('Prepare'),
   'sow-indoors': t('Sow indoors'),
   'direct-sow': t('Sow outdoors'),

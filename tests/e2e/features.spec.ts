@@ -170,8 +170,13 @@ test.describe('planting workflow & views', () => {
     await page.getByLabel('Quick preset').selectOption('fi-VI');
     await expect(page.getByText(/Frost-free period/)).toContainText('87 days');
     await page.getByLabel('Units').selectOption('imperial');
-    await page.getByLabel('Theme').selectOption('dark');
+    await page.getByLabel('Appearance').selectOption('dark');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // Colour theme (accent palette) and the night-paper canvas are independent axes.
+    await page.getByLabel('Colour theme').selectOption('winter');
+    await expect(page.locator('html')).toHaveAttribute('data-palette', 'winter');
+    await page.getByRole('checkbox', { name: /night paper/i }).check();
+    await expect(page.locator('html')).toHaveAttribute('data-canvas', 'dark');
     await page.getByRole('tab', { name: 'Design' }).click();
     await expect(page.getByText('Imperial')).toBeVisible();
   });

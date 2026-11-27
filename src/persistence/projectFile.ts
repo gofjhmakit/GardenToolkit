@@ -18,6 +18,7 @@ import {
   CustomTaskSchema,
   DOC_VERSION,
   GroupSchema,
+  HarvestLogEntrySchema,
   LocationSchema,
   NoteSchema,
   ObjectKindSchema,
@@ -35,7 +36,7 @@ import { repairReferences } from './migrations';
 import { t, tn } from '../i18n';
 
 export const PROJECT_FILE_FORMAT = 'garden-toolkit-project';
-export const PROJECT_FILE_VERSION = 1;
+export const PROJECT_FILE_VERSION = 2;
 export const APP_VERSION = __APP_VERSION__;
 
 const AssetEntrySchema = z.object({
@@ -123,6 +124,7 @@ export const ProjectFileSchema = z.object({
     })
     .default({ overrides: {}, tasks: [] }),
   rotationHistory: z.array(RotationRecordSchema).default([]),
+  harvestLog: z.array(HarvestLogEntrySchema).default([]),
   notes: z.array(NoteSchema).default([]),
   /** Snapshots of the plant records referenced by plantings. */
   plants: z.array(z.unknown()).default([]),
@@ -217,6 +219,7 @@ export function toProjectFile(
     plantings: Object.values(doc.plantings),
     calendar: { overrides: doc.calendarOverrides, tasks: doc.customTasks },
     rotationHistory: doc.rotationHistory,
+    harvestLog: doc.harvestLog,
     notes: doc.notes,
     plants,
     assets: assets
@@ -226,7 +229,10 @@ export function toProjectFile(
 }
 
 /** Upgrades older public file versions to the current one. */
-const FILE_MIGRATIONS: Record<number, (f: Record<string, unknown>) => Record<string, unknown>> = {};
+const FILE_MIGRATIONS: Record<number, (f: Record<string, unknown>) => Record<string, unknown>> = {
+  // v1 → v2 adds harvestLog; the schema default ([]) backfills it.
+  1: (f) => ({ ...f, schemaVersion: 2 }),
+};
 
 export function migrateProjectFile(raw: Record<string, unknown>): Record<string, unknown> {
   let f = raw;
@@ -354,6 +360,7 @@ export function fromProjectFile(
     calendarOverrides: file.calendar.overrides,
     customTasks: file.calendar.tasks,
     rotationHistory: file.rotationHistory,
+    harvestLog: (file.harvestLog ?? []).filter((h) => Object.hasOwn(plantings, h.plantingId)),
     notes: file.notes,
     embeddedPlants,
   };

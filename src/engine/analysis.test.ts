@@ -12,7 +12,7 @@ const lookup = (id: string) => catalog.get(id);
 
 const pl = (id: string, plantId: string, objectId: string, season: number): Planting => ({
   id, plantId, objectId, season, variety: '', method: null, areaShare: null, spacing: {}, quantityOverride: null,
-  seedQuantityOverride: null, yieldOverride: null, dates: {}, status: 'planned', notes: '', createdAt: '2026-01-01T00:00:00Z',
+  seedQuantityOverride: null, yieldOverride: null, dates: {}, succession: { mode: 'auto' }, status: 'planned', notes: '', createdAt: '2026-01-01T00:00:00Z',
 });
 
 describe('crop rotation', () => {
