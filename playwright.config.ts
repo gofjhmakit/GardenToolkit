@@ -15,6 +15,11 @@ export default defineConfig({
     viewport: { width: 1440, height: 900 },
     trace: 'retain-on-failure',
     acceptDownloads: true,
+    // The first-run welcome tour would cover the editor; tests that cover the tour reset this.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: 'http://localhost:4173', localStorage: [{ name: 'garden-toolkit:prefs', value: JSON.stringify({ tourSeen: true }) }] }],
+    },
     launchOptions: process.env.CHROMIUM_PATH || process.env.PLAYWRIGHT_BROWSERS_PATH ? { executablePath: process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium' } : {},
   },
   projects: [

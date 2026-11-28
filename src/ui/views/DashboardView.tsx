@@ -33,9 +33,18 @@ export function DashboardView() {
     const overdue: CalendarEvent[] = [];
     const coming: CalendarEvent[] = [];
     let doneRecently = 0;
+    // Recurring care repeats often: show only its next open occurrence, never as overdue.
+    const careSeen = new Set<string>();
     for (const e of cal.events) {
       const startIn = diffDays(todayInSeason, e.start);
       const endIn = e.end ? diffDays(todayInSeason, e.end) : startIn;
+      if (e.type === 'care') {
+        const taskId = e.id.slice(0, e.id.lastIndexOf(':'));
+        if (e.done || startIn < 0 || startIn > SOON_DAYS || careSeen.has(taskId)) continue;
+        careSeen.add(taskId);
+        now.push(e);
+        continue;
+      }
       const active = startIn <= 0 && endIn >= 0;
       if (e.done) {
         if (endIn <= 0 && endIn >= -OVERDUE_DAYS) doneRecently++;
@@ -167,7 +176,7 @@ function EventList({ events, badge, onDone, todayInSeason }: { events: CalendarE
               <div className="event-title">
                 <strong>{e.title}</strong>{' '}
                 <span className="muted small">{formatDateRange(e.start, e.end)}</span>{' '}
-                {(badge !== 'now' || active) && <span className={badgeClass}>{badge === 'now' && !active ? t('Soon') : badgeLabel}</span>}
+                {badge === 'now' && !active ? <span className="badge">{t('Soon')}</span> : <span className={badgeClass}>{badgeLabel}</span>}
               </div>
               <div className="tiny muted">{TYPE_LABELS[e.type]} · {e.basis}</div>
             </div>

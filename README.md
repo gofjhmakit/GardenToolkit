@@ -6,16 +6,23 @@ editor, plant database, planting calculator, planting calendar and garden docume
 - **Design** your garden on a scaled plan. Import a blueprint/aerial image or PDF, calibrate
   its scale, then draw beds, raised beds, paths, lawns, trees, greenhouses and more.
 - **Edit like a desktop design app.** Multi-select, marquee, copy/paste, undo/redo, grouping,
-  layers, z-order, alignment, snapping with guides, vertex editing and keyboard shortcuts.
-- **Plant** from a searchable database, with quantities laid out on each bed's real shape.
-  Every number comes with an explanation, and your overrides are kept.
-- **Plan**: a calendar built from your frost dates, harvest ranges with their assumptions, a
-  care guide, crop rotation and companion notes labelled by evidence level.
+  layers, z-order, alignment, snapping with guides (including corners detected in your
+  blueprint), vertex editing, keyboard shortcuts and a ⌘/Ctrl-K command palette.
+- **Plant** from a searchable database (3,126 plants: 498 curated with growing data, plus Wikidata
+  names), with quantities laid out on each bed's real shape. Every number comes with an
+  explanation, and your overrides are kept.
+- **Plan**: a calendar built from your frost dates, succession sowings, recurring care such as a
+  suggested watering schedule, a season overview of what to do now, harvest ranges with their
+  assumptions, a harvest log of what you actually picked, a seed & shopping list, a care guide,
+  crop rotation and companion notes labelled by evidence level.
 - **Export** a planting plan, garden design, care guide, calendar, harvest plan and a complete
   report as PDF, plus SVG/PNG plans, CSV, iCal and full project backups.
 - **Works on phones and tablets.** On screens up to 900 px wide (and phones held sideways) the
   canvas takes the full width, tools sit in a strip at the bottom, and Layers and Details open
-  as sheets. Pinch to zoom, drag empty space to pan, long-press for the object menu.
+  as sheets. Pinch to zoom, drag empty space to pan, long-press for the object menu; a docked
+  bar offers duplicate, rotate, add plants and delete for the selection.
+- **Themes.** Light, dark, high contrast and four seasonal accent colours, plus an optional dark
+  "night-paper" drawing canvas.
 - **English or Finnish.** Switch the language in Settings (it follows the browser on first
   run). The whole interface, reports and the plant data — names, care notes, rotation and
   companion texts — are translated.

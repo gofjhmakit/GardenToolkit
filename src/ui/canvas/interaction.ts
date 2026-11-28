@@ -21,7 +21,7 @@ import {
   type Shape,
   type Vec,
 } from '../../domain/geometry';
-import type { GardenObject, ObjectKind, ProjectDoc } from '../../domain/project';
+import type { BackgroundImage, GardenObject, ObjectKind, ProjectDoc } from '../../domain/project';
 import { makeObject, isObjectLocked, isObjectVisible, objectsInPaintOrder } from '../../domain/projectFactory';
 import { kindInfo } from '../../domain/objectKinds';
 import {
@@ -39,6 +39,8 @@ import { editorApi, screenToWorld, type ToolId } from '../../editor/store';
 import { handleWorld, resizeFromHandle, selectionFrame, type Frame } from './frame';
 import { scaleShape } from '../../domain/geometry';
 import { t } from '../../i18n';
+import { usePrefs } from '../../app/prefs';
+import { blueprintSnapPoints } from '../../app/blueprintFeatures';
 
 export const HANDLE_PX = 8;
 /** Fingers are less precise than a mouse: hit areas grow by this factor for touch input. */
@@ -72,7 +74,8 @@ type Gesture =
   | { type: 'draw-box'; tool: ToolId; start: Vec; startScreen: Vec; targets: SnapTargets }
   | { type: 'freehand'; points: Vec[] }
   | { type: 'measure'; start: Vec; targets: SnapTargets }
-  | { type: 'bg-move'; bgId: string; start: Vec; startPos: Vec };
+  | { type: 'bg-move'; bgId: string; start: Vec; startPos: Vec }
+  | { type: 'bg-rotate'; bgId: string; pivot: Vec; startAngle: number; startRotation: number; startPos: Vec };
 
 export interface InteractionContext {
   getSvgRect(): DOMRect;
@@ -164,7 +167,12 @@ export class CanvasInteraction {
   }
 
   private targets(exclude: string[] = []): SnapTargets {
-    return buildSnapTargets(st().doc!, new Set(exclude), this.viewBounds());
+    const doc = st().doc!;
+    const view = this.viewBounds();
+    const t = buildSnapTargets(doc, new Set(exclude), view);
+    // Corners detected in blueprint images snap like object vertices.
+    if (usePrefs.getState().snapToBlueprint && doc.backgrounds.length) t.points.push(...blueprintSnapPoints(doc, view));
+    return t;
   }
 
   private snap(p: Vec, e: { ctrlKey: boolean; metaKey: boolean }, targets: SnapTargets): Vec {
@@ -204,6 +212,17 @@ export class CanvasInteraction {
       if (px.x >= c.x && px.x <= c.x + c.width && px.y >= c.y && px.y <= c.y + c.height) return bg.id;
     }
     return null;
+  }
+
+  /** The selected, unlocked blueprint whose rotate handle is under a screen point. */
+  private hitBgRotate(screen: Vec): string | null {
+    const { doc, selectedBackgroundId, view } = st();
+    if (!doc || !selectedBackgroundId) return null;
+    const bgLayer = doc.layers.find((l) => l.role === 'background');
+    if (bgLayer && (!bgLayer.visible || bgLayer.locked)) return null;
+    const bg = doc.backgrounds.find((b) => b.id === selectedBackgroundId);
+    if (!bg || bg.locked || !bg.visible) return null;
+    return dist(screen, bgRotateHandleScreen(bg, view)) <= this.handlePx ? bg.id : null;
   }
 
   /** Which frame handle (0–7 resize, 8 rotate) is under a screen point. */
@@ -249,6 +268,7 @@ export class CanvasInteraction {
     if (tool !== 'select') return 'crosshair';
     const s = this.screenPoint(e);
     if (this.hitVertex(s)) return 'move';
+    if (this.hitBgRotate(s)) return 'alias';
     const h = this.hitHandle(s);
     if (h === 8) return 'alias';
     if (h != null) {
@@ -344,6 +364,14 @@ export class CanvasInteraction {
       }
       state.beginGesture();
       this.gesture = { type: 'vertex', id: vtx.id, index: vtx.index, targets: this.targets([vtx.id]), last: null };
+      return;
+    }
+    const bgRot = this.hitBgRotate(screen);
+    if (bgRot) {
+      const bg = doc.backgrounds.find((b) => b.id === bgRot)!;
+      const pivot = backgroundCenterWorld(bg);
+      state.beginGesture();
+      this.gesture = { type: 'bg-rotate', bgId: bg.id, pivot, startAngle: Math.atan2(p.y - pivot.y, p.x - pivot.x), startRotation: bg.transform.rotation, startPos: { x: bg.transform.x, y: bg.transform.y } };
       return;
     }
     const handle = this.hitHandle(screen);
@@ -589,6 +617,21 @@ export class CanvasInteraction {
         this.ctx.setOverlay({ draft: { kind: 'measure', a: g.start, b } });
         return;
       }
+      case 'bg-rotate': {
+        const a = Math.atan2(p.y - g.pivot.y, p.x - g.pivot.x);
+        let delta = ((a - g.startAngle) * 180) / Math.PI;
+        if (e.shiftKey) delta = snapAngle(g.startRotation + delta) - g.startRotation;
+        state.updateGesture((d) => {
+          const bg = d.backgrounds.find((x) => x.id === g.bgId);
+          if (bg) {
+            const pos = add(g.pivot, rotate(sub(g.startPos, g.pivot), delta));
+            bg.transform.x = pos.x;
+            bg.transform.y = pos.y;
+            bg.transform.rotation = normalizeDegrees(g.startRotation + delta);
+          }
+        });
+        return;
+      }
       case 'bg-move':
         state.updateGesture((d) => {
           const bg = d.backgrounds.find((x) => x.id === g.bgId);
@@ -667,6 +710,9 @@ export class CanvasInteraction {
         break;
       case 'bg-move':
         state.endGesture('Move blueprint');
+        break;
+      case 'bg-rotate':
+        state.endGesture('Rotate blueprint');
         break;
       case 'marquee': {
         const b = boundsFromCorners(g.start, p);
@@ -897,6 +943,27 @@ function applyResize(d: ProjectDoc, ids: string[], frame: Frame, r: ReturnType<t
     return;
   }
   scaleObjects(d, ids, r.fx, r.fy, r.anchor);
+}
+
+/** World centre of a blueprint's visible (cropped) area: the rotation pivot. */
+export function backgroundCenterWorld(bg: BackgroundImage): Vec {
+  const c = bg.crop ?? { x: 0, y: 0, width: bg.naturalWidth, height: bg.naturalHeight };
+  return imagePxToWorld(bg, { x: c.x + c.width / 2, y: c.y + c.height / 2 });
+}
+
+/** Screen position of a selected blueprint's rotate handle, above its top edge. */
+export function bgRotateHandleScreen(bg: BackgroundImage, view: { scale: number; x: number; y: number }): Vec {
+  const c = bg.crop ?? { x: 0, y: 0, width: bg.naturalWidth, height: bg.naturalHeight };
+  const top = imagePxToWorld(bg, { x: c.x + c.width / 2, y: c.y });
+  const ts = { x: top.x * view.scale + view.x, y: top.y * view.scale + view.y };
+  const up = rotate({ x: 0, y: -ROTATE_HANDLE_OFFSET_PX }, bg.transform.rotation);
+  return { x: ts.x + up.x, y: ts.y + up.y };
+}
+
+/** Folds an angle into (-180, 180]. */
+export function normalizeDegrees(a: number): number {
+  const r = ((((a + 180) % 360) + 360) % 360) - 180;
+  return r === -180 ? 180 : r;
 }
 
 export function rotateHandleScreen(frame: Frame, view: { scale: number; x: number; y: number }): Vec {

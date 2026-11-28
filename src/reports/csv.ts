@@ -92,7 +92,7 @@ export function seedListCsv(doc: ProjectDoc, lookup: PlantLookup, language = 'en
 
 export function harvestLogCsv(doc: ProjectDoc, lookup: PlantLookup, language = 'en'): string {
   const rowById = new Map(collectRows(doc, lookup).map((r) => [r.planting.id, r]));
-  const entries = [...doc.harvestLog].sort((a, b) => a.date.localeCompare(b.date));
+  const entries = [...(doc.harvestLog ?? [])].sort((a, b) => a.date.localeCompare(b.date));
   return toCsv(
     ['date', 'crop', 'variety', 'bed', 'amount_kg', 'note'],
     entries.map((h) => {

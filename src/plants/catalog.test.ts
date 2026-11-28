@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { PlantCatalog } from './catalog';
 import { loadCoreCatalog } from '../test/fixtures';
 import { plantDisplayName, allCommonNames, localizedText } from './names';
-import { EMPTY_FILTER, isFilterActive, matchesFilter } from './filter';
+import { EMPTY_FILTER, filterPlants, isFilterActive, matchesFilter } from './filter';
 import { anchorsFor } from '../engine/plantSeasons';
 import { defaultLocation } from '../domain/projectFactory';
 
@@ -22,6 +24,39 @@ describe('plant catalog', () => {
     c.upsertUserPlant(mine);
     expect(c.get('user-1')).toBeDefined();
   });
+  it('ranks plants with growing data above names-only reference records', () => {
+    const c = new PlantCatalog();
+    const base = { format: 'garden-toolkit-plants', schemaVersion: 1, dataset: { id: 'd', title: 'D', version: '1', license: 'CC0' } };
+    const onion = core.get('allium-cepa')!;
+    const namesOnly = { ...onion, id: 'wd-allium-x', tags: ['names-only'], names: { scientific: 'Allium x', common: { en: ['Onion'] }, synonyms: [] }, growing: {}, timing: {}, planting: { methods: [] } };
+    c.addDataset(JSON.parse(JSON.stringify({ ...base, plants: [namesOnly, onion] })));
+    expect(c.searchIds('onion')[0]).toBe('allium-cepa');
+  });
+
+  it('browsing lists plants with growing data before names-only records', () => {
+    const c = new PlantCatalog();
+    const base = { format: 'garden-toolkit-plants', schemaVersion: 1, dataset: { id: 'd', title: 'D', version: '1', license: 'CC0' } };
+    const onion = core.get('allium-cepa')!;
+    const aardvark = { ...onion, id: 'wd-a', tags: ['names-only'], names: { scientific: 'Allium aa', common: { en: ['Aardvark onion'] }, synonyms: [] }, growing: {}, timing: {}, planting: { methods: [] } };
+    c.addDataset(JSON.parse(JSON.stringify({ ...base, plants: [aardvark, onion] })));
+    const ids = filterPlants(c, EMPTY_FILTER, new Set(), anchorsFor(defaultLocation(), 2026)).map((p) => p.id);
+    expect(ids).toEqual(['allium-cepa', 'wd-a']);
+  });
+
+  it('the bundled Wikidata names dataset is valid and adds Finnish names', () => {
+    const json = JSON.parse(readFileSync(resolve(__dirname, '../../public/data/plants/wikidata-names.json'), 'utf8'));
+    const c = new PlantCatalog();
+    c.addDataset(json);
+    const ds = c.datasets.find((d) => d.id === 'gtk-wikidata-names')!;
+    expect(ds.rejected).toBe(0);
+    expect(ds.plantCount).toBeGreaterThan(1000);
+    const plants = [...c.plants.values()];
+    expect(plants.every((p) => p.tags.includes('names-only'))).toBe(true);
+    expect(plants.filter((p) => p.names.common.fi?.length).length).toBeGreaterThan(1000);
+    // Never overlaps the curated core dataset.
+    expect(plants.filter((p) => core.get(p.id) || [...core.plants.values()].some((q) => q.names.scientific.toLowerCase() === p.names.scientific.toLowerCase()))).toEqual([]);
+  });
+
   it('later datasets override rotation rules per group', () => {
     const c = new PlantCatalog();
     const base = { format: 'garden-toolkit-plants', schemaVersion: 1, dataset: { id: 'a', title: 'A', version: '1', license: 'x' }, plants: [] };

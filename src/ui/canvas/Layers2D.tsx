@@ -2,7 +2,7 @@
  * Non-interactive canvas layers: grid, rulers, backgrounds, annotations
  * (dimensions and labels drawn at constant screen size).
  */
-import { memo } from 'react';
+import { memo, useEffect } from 'react';
 import { add, dimensionNormal, dist, localToWorld, scale as vscale, worldBounds, type Vec } from '../../domain/geometry';
 import type { BackgroundImage, ProjectDoc } from '../../domain/project';
 import { isObjectVisible } from '../../domain/projectFactory';
@@ -10,6 +10,8 @@ import { kindInfo } from '../../domain/objectKinds';
 import { formatLength } from '../../domain/units';
 import type { View } from '../../editor/store';
 import { useAssetUrl } from '../../app/assets';
+import { usePrefs } from '../../app/prefs';
+import { ensureBlueprintFeatures } from '../../app/blueprintFeatures';
 import type { PlantLookup } from '../../engine/plantings';
 import { objectPlantingsCached } from '../../app/computed';
 import { plantDisplayName } from '../../plants/names';
@@ -139,6 +141,11 @@ export const ScaleBar = memo(function ScaleBar({ view, height }: { view: View; h
 
 function BackgroundImageView({ bg }: { bg: BackgroundImage }) {
   const url = useAssetUrl(bg.assetId);
+  const snapToBlueprint = usePrefs((s) => s.snapToBlueprint);
+  // Analyse the image for snappable corners once it is available.
+  useEffect(() => {
+    if (url && snapToBlueprint) ensureBlueprintFeatures(bg.assetId);
+  }, [url, snapToBlueprint, bg.assetId]);
   const w = bg.naturalWidth;
   const h = bg.naturalHeight;
   const c = bg.crop;

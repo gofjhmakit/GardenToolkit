@@ -11,7 +11,9 @@
  * instead of guessing.
  *
  * Usage (needs network access to query.wikidata.org):
- *   node scripts/import-wikidata.mjs [--min-sitelinks 3] [--out public/data/plants/wikidata-names.json]
+ *   node scripts/import-wikidata.mjs [--min-sitelinks 3] [--named-only] [--out public/data/plants/wikidata-names.json]
+ * --named-only keeps species with a real (non-Latin) common name; this is what is bundled.
+ * Set WIKIDATA_USER_AGENT to choose the User-Agent sent to Wikidata.
  * Then add the output path to BUNDLED_DATASETS in src/plants/catalog.ts.
  *
  * The transformation is a pure function (`transform`) covered by unit tests.
@@ -131,6 +133,27 @@ export function transform(sparqlJson, genusCategory, existingScientific = new Se
   };
 }
 
+/**
+ * Keeps only species a gardener would know by a common name. Wikidata labels
+ * are often just the Latin binomial in another spelling ("Abies ×vasconellosiana");
+ * those are removed, and species left without any real common name are dropped.
+ * Cuts the dataset from tens of thousands of obscure taxa to the useful few
+ * thousand, which keeps the offline bundle and in-memory search small.
+ */
+export function filterNamed(dataset) {
+  const plants = [];
+  for (const p of dataset.plants) {
+    const genus = (p.taxonomy?.genus ?? p.names.scientific.split(' ')[0]).toLowerCase();
+    const common = {};
+    for (const [lang, names] of Object.entries(p.names.common ?? {})) {
+      const real = names.filter((n) => !n.toLowerCase().replace(/^[×x]\s*/, '').startsWith(genus));
+      if (real.length) common[lang] = real;
+    }
+    if (Object.keys(common).length) plants.push({ ...p, names: { ...p.names, common } });
+  }
+  return { ...dataset, plants };
+}
+
 export function genusCategoryMap(json) {
   const map = {};
   for (const [category, genera] of Object.entries(json)) {
@@ -157,14 +180,17 @@ async function main() {
   for (let i = 0; i < genera.length; i += 25) {
     const batch = genera.slice(i, i + 25);
     const url = `${ENDPOINT}?format=json&query=${encodeURIComponent(buildQuery(batch, minSitelinks))}`;
-    const res = await fetch(url, { headers: { 'User-Agent': 'GardenToolkitDataPipeline/0.1 (https://github.com/gofjhmakit/GardenToolkit)', Accept: 'application/sparql-results+json' } });
+    // WIKIDATA_USER_AGENT lets whoever runs the import choose what identifies them to Wikidata.
+    const userAgent = process.env.WIKIDATA_USER_AGENT || 'GardenToolkitDataPipeline/0.1 (https://github.com/gofjhmakit/GardenToolkit)';
+    const res = await fetch(url, { headers: { 'User-Agent': userAgent, Accept: 'application/sparql-results+json' } });
     if (!res.ok) throw new Error(`Wikidata query failed: HTTP ${res.status}`);
     const json = await res.json();
     merged.results.bindings.push(...json.results.bindings);
     console.log(`Batch ${i / 25 + 1}: ${json.results.bindings.length} rows`);
     await new Promise((r) => setTimeout(r, 1500)); // be polite to the public endpoint
   }
-  const dataset = transform(merged, genusCategory, existing);
+  const full = transform(merged, genusCategory, existing);
+  const dataset = args.includes('--named-only') ? filterNamed(full) : full;
   writeFileSync(out, JSON.stringify(dataset));
   console.log(`Wrote ${dataset.plants.length} species to ${out}`);
 }

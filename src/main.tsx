@@ -14,4 +14,5 @@ createRoot(document.getElementById('root')!).render(
 // Harmless in production: the app has no secrets and no server.
 import { useEditor } from './editor/store';
 import { usePlants } from './app/plantStore';
-(window as unknown as { __gtk: unknown }).__gtk = { editor: useEditor, plants: usePlants };
+import { blueprintFeatureStatus, blueprintSnapPoints } from './app/blueprintFeatures';
+(window as unknown as { __gtk: unknown }).__gtk = { editor: useEditor, plants: usePlants, blueprint: { status: blueprintFeatureStatus, snapPoints: blueprintSnapPoints } };

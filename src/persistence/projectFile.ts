@@ -15,6 +15,7 @@
 import { z } from 'zod';
 import {
   CalendarOverrideSchema,
+  CareTaskSchema,
   CustomTaskSchema,
   DOC_VERSION,
   GroupSchema,
@@ -125,6 +126,7 @@ export const ProjectFileSchema = z.object({
     .default({ overrides: {}, tasks: [] }),
   rotationHistory: z.array(RotationRecordSchema).default([]),
   harvestLog: z.array(HarvestLogEntrySchema).default([]),
+  careTasks: z.array(CareTaskSchema).max(500).default([]),
   notes: z.array(NoteSchema).default([]),
   /** Snapshots of the plant records referenced by plantings. */
   plants: z.array(z.unknown()).default([]),
@@ -219,7 +221,8 @@ export function toProjectFile(
     plantings: Object.values(doc.plantings),
     calendar: { overrides: doc.calendarOverrides, tasks: doc.customTasks },
     rotationHistory: doc.rotationHistory,
-    harvestLog: doc.harvestLog,
+    harvestLog: doc.harvestLog ?? [],
+    careTasks: doc.careTasks ?? [],
     notes: doc.notes,
     plants,
     assets: assets
@@ -230,7 +233,7 @@ export function toProjectFile(
 
 /** Upgrades older public file versions to the current one. */
 const FILE_MIGRATIONS: Record<number, (f: Record<string, unknown>) => Record<string, unknown>> = {
-  // v1 → v2 adds harvestLog; the schema default ([]) backfills it.
+  // v1 → v2 adds harvestLog and careTasks; the schema defaults ([]) backfill them.
   1: (f) => ({ ...f, schemaVersion: 2 }),
 };
 
@@ -361,6 +364,7 @@ export function fromProjectFile(
     customTasks: file.calendar.tasks,
     rotationHistory: file.rotationHistory,
     harvestLog: (file.harvestLog ?? []).filter((h) => Object.hasOwn(plantings, h.plantingId)),
+    careTasks: file.careTasks ?? [],
     notes: file.notes,
     embeddedPlants,
   };

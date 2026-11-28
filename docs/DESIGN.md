@@ -259,6 +259,10 @@ Floating canvas UI (the zoom island and hint pill) uses `backdrop-filter: blur(8
 - **Marquee:** `--cv-select-fill` with a 1 px dashed cobalt edge.
 - **Snap guides:** 1 px `--cv-snap` magenta lines extending 8 px past both ends, with an 8 px hollow square at the snap point. Only snapping uses magenta.
 - **Calibration, blueprint frame and vertex editing:** `--cv-origin` burnt orange, dashed 6/3 while calibrating and 6/4 when the blueprint is locked.
+- **Blueprint rotate handle:** when an unlocked blueprint is selected, a `--cv-origin` circle on a 1 px stem sits 26 px above the top edge of its visible (cropped) area, rotating with the image. Dragging pivots about the centre of the visible area; Shift snaps to 15°.
+- **Blueprint snap points:** corners detected in the image (Harris corner response on a ≤ 640 px grayscale copy, analysed once per image and cached in memory) join the vertex snap targets, so they show the same magenta snap square. Governed by *View → Snap to blueprint corners* plus the usual snapping toggles.
+- **Touch handles:** on coarse pointers the drawn handles grow from 8 px to 14 px (hit areas were already 2.2× larger).
+- **Touch selection bar (`.sel-actions`):** a vertical `--raised` bar with 44 × 44 px buttons, docked by the left ruler (28 px from the top and left) — never floating next to the selection, so it cannot land under the fingers mid-pinch (centre) or mid-pan (bottom), nor over the top-right zoom controls.
 - **Dimensions:** slate-teal `#2C5E6B`, never blue, so they are not mistaken for selection. Use 1.25 px lines with filled arrows. The label is 11 px/600 on a 90% paper plate.
 - **Labels:** code in 11 px/600, name in 10.5 px, both in `--cv-ink` with a 3 px white halo at 75–80% (`paint-order: stroke`).
 - **Tool hint:** a centred ink pill 16 px above the bottom, with its max width reserving the scale bar and zoom island. It carries at most one sentence.

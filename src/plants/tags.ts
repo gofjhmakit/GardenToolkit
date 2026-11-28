@@ -14,6 +14,7 @@ export function tagLabel(tag: string): string {
     'autumn-fruit': t('autumn fruit'),
     'autumn-planted': t('autumn planted'),
     bedding: t('bedding'),
+    'names-only': t('names only'),
     'beneficial-insects': t('beneficial insects'),
     berry: t('berry'),
     biennial: t('biennial'),

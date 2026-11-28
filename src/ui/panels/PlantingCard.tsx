@@ -39,6 +39,7 @@ export function PlantingCard({ comp, siblings }: { comp: PlantingComputation; si
   const doc = useEditor((s) => s.doc)!;
   const { planting, plant, capacity, host } = comp;
   const id = planting.id;
+  const succ: Planting['succession'] = planting.succession ?? { mode: 'auto' };
   const units = doc.settings.unitSystem;
   const small = inputUnit(units, 'small');
   const commit = (label: string, patch: Partial<Omit<Planting, 'id'>>, key?: string) =>
@@ -211,7 +212,7 @@ export function PlantingCard({ comp, siblings }: { comp: PlantingComputation; si
                 {(fid) => (
                   <Select<'auto' | 'off' | 'custom'>
                     id={fid}
-                    value={planting.succession.mode}
+                    value={succ.mode}
                     options={[
                       { value: 'auto', label: plant.timing.successionIntervalDays ? t('Automatic (every {{min}}–{{max}} days)', { min: plant.timing.successionIntervalDays.min, max: plant.timing.successionIntervalDays.max }) : t('Automatic (no data for this plant)') },
                       { value: 'off', label: t('Single sowing') },
@@ -221,10 +222,10 @@ export function PlantingCard({ comp, siblings }: { comp: PlantingComputation; si
                   />
                 )}
               </Field>
-              {planting.succession.mode === 'custom' && (
+              {succ.mode === 'custom' && (
                 <div className="grid2">
-                  <Field label={t('Every (days)')}>{(fid) => <NumberInput id={fid} integer min={1} max={365} value={planting.succession.intervalDays ?? null} allowEmpty placeholder={String(plant.timing.successionIntervalDays?.max ?? 14)} onCommit={(v) => commit('Succession interval', { succession: { ...planting.succession, intervalDays: v } })} />}</Field>
-                  <Field label={t('Extra sowings')}>{(fid) => <NumberInput id={fid} integer min={1} max={12} value={planting.succession.count ?? null} allowEmpty placeholder="3" onCommit={(v) => commit('Succession count', { succession: { ...planting.succession, count: v } })} />}</Field>
+                  <Field label={t('Every (days)')}>{(fid) => <NumberInput id={fid} integer min={1} max={365} value={succ.intervalDays ?? null} allowEmpty placeholder={String(plant.timing.successionIntervalDays?.max ?? 14)} onCommit={(v) => commit('Succession interval', { succession: { ...succ, intervalDays: v } })} />}</Field>
+                  <Field label={t('Extra sowings')}>{(fid) => <NumberInput id={fid} integer min={1} max={12} value={succ.count ?? null} allowEmpty placeholder="3" onCommit={(v) => commit('Succession count', { succession: { ...succ, count: v } })} />}</Field>
                 </div>
               )}
             </div>

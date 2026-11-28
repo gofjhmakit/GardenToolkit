@@ -11,11 +11,12 @@ import { imagePxToWorld } from '../../editor/commands';
 import { Patterns } from './Patterns';
 import { ObjectLayer, objectTransform } from './ObjectLayer';
 import { AnnotationLayer, Backgrounds, Grid, Rulers, ScaleBar, RULER } from './Layers2D';
-import { CanvasInteraction, HANDLE_PX, rotateHandleScreen, vertexPoints, type OverlayState } from './interaction';
+import { bgRotateHandleScreen, CanvasInteraction, HANDLE_PX, rotateHandleScreen, vertexPoints, type OverlayState } from './interaction';
 import { frameCorners, handleWorld, selectionFrame } from './frame';
 import { CalibrateDialog } from './CalibrateDialog';
 import { requestTextFocus } from '../panels/ObjectInspector';
 import { TouchController } from './touch';
+import { SelectionActionBar } from './SelectionActionBar';
 import { useCoarsePointer } from '../useCompact';
 import { t } from '../../i18n';
 
@@ -265,6 +266,7 @@ export function Canvas() {
         </div>
       )}
       {hint && !isEmpty && !pendingMulti && <div className={hintFaded ? 'canvas-hint fading' : 'canvas-hint'}>{hint}</div>}
+      {coarse && <SelectionActionBar />}
       {pendingMulti && (
         <div className="draw-actions" role="group" aria-label={t('Drawing')}>
           <button className="btn sm" onClick={() => interaction.reset()}>
@@ -297,10 +299,15 @@ export function Canvas() {
   );
 }
 
+/** Drawn handle size on coarse (touch) pointers. */
+const COARSE_HANDLE_PX = 14;
+
 function SelectionOverlay({ view, hoverId, vertexEditId, selectedBackgroundId }: { view: View; hoverId: string | null; vertexEditId: string | null; selectedBackgroundId: string | null }) {
   const doc = useEditor((s) => s.doc)!;
   const selection = useEditor((s) => s.selection);
   const gesture = useEditor((s) => s.gesture);
+  // Finger-sized handles on touch screens (hit areas are already enlarged).
+  const hp = useCoarsePointer() ? COARSE_HANDLE_PX : HANDLE_PX;
   const toS = (p: Vec) => ({ x: p.x * view.scale + view.x, y: p.y * view.scale + view.y });
   const pts = (ws: Vec[]) => ws.map((p) => { const s = toS(p); return `${s.x},${s.y}`; }).join(' ');
   const els: React.ReactNode[] = [];
@@ -337,6 +344,13 @@ function SelectionOverlay({ view, hoverId, vertexEditId, selectedBackgroundId }:
         { x: c.x, y: c.y + c.height },
       ].map((p) => imagePxToWorld(bg, p));
       els.push(<polygon key="bg-frame" points={pts(corners)} fill="none" stroke="var(--cv-origin)" strokeWidth={1.5} strokeDasharray={bg.locked ? '6 4' : undefined} />);
+      const bgLayer = doc.layers.find((l) => l.role === 'background');
+      if (!bg.locked && !(bgLayer && bgLayer.locked)) {
+        const topMid = toS(imagePxToWorld(bg, { x: c.x + c.width / 2, y: c.y }));
+        const rh = bgRotateHandleScreen(bg, view);
+        els.push(<line key="bg-rot-line" x1={topMid.x} y1={topMid.y} x2={rh.x} y2={rh.y} stroke="var(--cv-origin)" />);
+        els.push(<circle key="bg-rot" cx={rh.x} cy={rh.y} r={hp / 2 + 1} fill="var(--cv-halo)" stroke="var(--cv-origin)" strokeWidth={1.5} />);
+      }
     }
   }
 
@@ -352,10 +366,10 @@ function SelectionOverlay({ view, hoverId, vertexEditId, selectedBackgroundId }:
       const top = toS(handleWorld(frame, 1));
       const rh = rotateHandleScreen(frame, view);
       els.push(<line key="rot-line" x1={top.x} y1={top.y} x2={rh.x} y2={rh.y} stroke="var(--cv-select)" />);
-      els.push(<circle key="rot" cx={rh.x} cy={rh.y} r={HANDLE_PX / 2 + 1} fill="var(--cv-halo)" stroke="var(--cv-select)" strokeWidth={1.5} />);
+      els.push(<circle key="rot" cx={rh.x} cy={rh.y} r={hp / 2 + 1} fill="var(--cv-halo)" stroke="var(--cv-select)" strokeWidth={1.5} />);
       for (let i = 0; i < 8; i++) {
         const s = toS(handleWorld(frame, i));
-        els.push(<rect key={`h${i}`} x={s.x - HANDLE_PX / 2} y={s.y - HANDLE_PX / 2} width={HANDLE_PX} height={HANDLE_PX} fill="var(--cv-halo)" stroke="var(--cv-select)" strokeWidth={1.5} />);
+        els.push(<rect key={`h${i}`} x={s.x - hp / 2} y={s.y - hp / 2} width={hp} height={hp} fill="var(--cv-halo)" stroke="var(--cv-select)" strokeWidth={1.5} />);
       }
     }
     // Live dimensions while transforming or for a single selection
@@ -379,7 +393,7 @@ function SelectionOverlay({ view, hoverId, vertexEditId, selectedBackgroundId }:
     const pts2 = vertexPoints(single, vertexEditId === single.id);
     pts2.forEach((p, i) => {
       const s = toS(localToWorld(single.transform, p));
-      els.push(<rect key={`v${i}`} x={s.x - 4.5} y={s.y - 4.5} width={9} height={9} rx={2} fill="var(--cv-halo)" stroke="var(--cv-origin)" strokeWidth={1.5} />);
+      els.push(<rect key={`v${i}`} x={s.x - (hp + 1) / 2} y={s.y - (hp + 1) / 2} width={hp + 1} height={hp + 1} rx={2} fill="var(--cv-halo)" stroke="var(--cv-origin)" strokeWidth={1.5} />);
     });
   }
   return <g pointerEvents="none">{els}</g>;

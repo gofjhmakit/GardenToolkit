@@ -27,8 +27,23 @@ records under **Plant database → Data sources & licences**.
 | Dataset | Content | Licence | Status |
 | --- | --- | --- | --- |
 | `core.json` (`gtk-core`) | 498 curated garden plants with the focus on what grows outdoors in Finland (98 vegetables, 96 herbs, 57 annual/biennial flowers, 79 perennials, 15 bulbs, 26 berries, 10 fruit trees, 31 trees, 43 shrubs, 7 climbers, grasses, groundcovers and 12 green manures), Finnish names for almost all of them with planting, timing, care (including pests, diseases and watering for every plant), yield and rotation data; usage notes (food, traditional medicinal use, other uses, preserving, cautions) for 129 herbs; 13 companion relations; rotation rules | CC0-1.0 (our own texts; see Yrttitarha below) | Bundled |
-| `wikidata-names.json` (`gtk-wikidata-names`) | Names/taxonomy for thousands of garden-relevant species (en/fi/sv/de) — **names only** | CC0-1.0 | Pipeline ready (`npm run data:wikidata`); not generated in this repository yet because the build environment had no access to Wikidata |
+| `wikidata-names.json` (`gtk-wikidata-names`) | Names/taxonomy for 2,628 further species in garden genera with a real common name — 1,319 with Finnish, 1,603 Swedish and 1,541 German names — **names only**, no growing data | CC0-1.0 | Bundled (generated November 2026 with `npm run data:wikidata`) |
 | User plants ("My plants") | Created in the app, stored in IndexedDB | User's own | Built in |
+
+### The Wikidata names dataset (November 2026)
+
+`scripts/import-wikidata.mjs` queries Wikidata for species in the genera listed in
+`data/plants/garden-genera.json` (≥ 3 Wikipedia sitelinks), skips species already in the curated
+dataset, and keeps only those with a **real common name**: labels that are just the Latin name
+in another spelling ("Abies ×vasconellosiana") are removed (`filterNamed`, unit-tested). The full
+query returned about 35,000 species — mostly obscure taxa known only by their scientific name —
+which would have made the offline bundle ~23 MB; the filtered dataset is 1.8 MB (≈115 kB
+gzipped). Every record is tagged `names-only` with `confidence: "unknown"` and links its Wikidata
+item. The app ranks these below curated plants in search and says plainly on the plant page that
+there is no growing data, so nothing is calculated from them. Wikidata's English labels for
+plants are mostly the Latin name, so in English most of these plants show their scientific name;
+Finnish, Swedish and German users see common names. To regenerate, run
+`npm run data:wikidata` (set `WIKIDATA_USER_AGENT` to the client name you want Wikidata to see).
 
 ### How the core dataset was compiled — honest statement
 

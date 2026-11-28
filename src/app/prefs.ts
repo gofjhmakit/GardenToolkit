@@ -20,6 +20,8 @@ export interface Prefs {
   darkCanvas: boolean;
   /** Whether the first-run welcome tour has been shown. */
   tourSeen: boolean;
+  /** Snap to corners detected in blueprint images. */
+  snapToBlueprint: boolean;
 }
 
 const KEY = 'garden-toolkit:prefs';
@@ -32,7 +34,7 @@ function defaultLanguage(): string {
   }
 }
 
-const DEFAULTS: Prefs = { wheel: 'zoom', language: defaultLanguage(), showLeftPanel: true, showRightPanel: true, theme: 'system', palette: 'default', darkCanvas: false, tourSeen: false };
+const DEFAULTS: Prefs = { wheel: 'zoom', language: defaultLanguage(), showLeftPanel: true, showRightPanel: true, theme: 'system', palette: 'default', darkCanvas: false, tourSeen: false, snapToBlueprint: true };
 
 export function loadPrefs(): Prefs {
   try {

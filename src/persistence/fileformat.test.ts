@@ -19,6 +19,7 @@ describe('public file format mapping', () => {
     doc.notes.push({ id: 'n', title: 't', body: 'b', createdAt: 'c', updatedAt: 'u' });
     const pid = Object.keys(doc.plantings)[0];
     doc.harvestLog.push({ id: 'h1', plantingId: pid, date: '2026-07-15', amountKg: 1.2, note: 'first pick' });
+    doc.careTasks.push({ id: 'c1', title: 'Water', kind: 'water', everyDays: 3, from: '06-01', until: null, objectIds: [bed.id], enabled: true, notes: '' });
     const file = toProjectFile(doc, [], (id) => catalog.get(id), { now: new Date('2026-01-02') });
     expect(ProjectFileSchema.safeParse(JSON.parse(JSON.stringify(file))).success).toBe(true);
     expect(file.objects[0].geometry.type).toBe('polygon');

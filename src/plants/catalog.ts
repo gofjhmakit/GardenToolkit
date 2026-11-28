@@ -188,8 +188,10 @@ export class PlantCatalog {
       }
       return best;
     };
+    // Records with real growing data rank above names-only reference entries.
+    const weight = (id: string) => (this.plants.get(id)?.tags.includes('names-only') ? NAMES_ONLY_WEIGHT : 1);
     return res
-      .map((r) => ({ id: r.id as string, score: r.score * (1 + 0.5 * closeness(r.id as string)) }))
+      .map((r) => ({ id: r.id as string, score: r.score * (1 + 0.5 * closeness(r.id as string)) * weight(r.id as string) }))
       .sort((a, b) => b.score - a.score)
       .map((r) => r.id);
   }
@@ -214,4 +216,7 @@ export async function fetchDataset(url: string): Promise<unknown> {
 }
 
 /** Bundled datasets. Additional generated datasets can be listed here. */
-export const BUNDLED_DATASETS = ['data/plants/core.json'];
+export const BUNDLED_DATASETS = ['data/plants/core.json', 'data/plants/wikidata-names.json'];
+
+/** Search score factor for names-only reference records (no growing data). */
+export const NAMES_ONLY_WEIGHT = 0.45;

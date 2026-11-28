@@ -64,6 +64,7 @@ export function createProject(
     customTasks: [],
     rotationHistory: [],
     harvestLog: [],
+    careTasks: [],
     notes: [],
     embeddedPlants: {},
   };

@@ -230,6 +230,29 @@ export const CustomTaskSchema = z.object({
 });
 export type CustomTask = z.infer<typeof CustomTaskSchema>;
 
+export const CARE_KINDS = ['water', 'feed', 'weed', 'mulch', 'prune', 'other'] as const;
+
+/**
+ * A recurring care task (watering, feeding …). Bounds are month-days so the
+ * schedule carries over from season to season; when empty it runs from the
+ * last spring frost to the first autumn frost of the planning season.
+ */
+export const CareTaskSchema = z.object({
+  id: z.string(),
+  title: z.string().max(300),
+  kind: z.enum(CARE_KINDS).default('other'),
+  everyDays: z.number().int().min(1).max(365),
+  /** First occurrence, MM-DD (null = last spring frost). */
+  from: z.string().regex(/^\d{2}-\d{2}$/).nullable().default(null),
+  /** Last possible occurrence, MM-DD (null = first autumn frost). */
+  until: z.string().regex(/^\d{2}-\d{2}$/).nullable().default(null),
+  /** Beds/areas this applies to (empty = the whole garden). */
+  objectIds: z.array(z.string()).default([]),
+  enabled: z.boolean().default(true),
+  notes: z.string().max(2000).default(''),
+});
+export type CareTask = z.infer<typeof CareTaskSchema>;
+
 export const HarvestLogEntrySchema = z.object({
   id: z.string(),
   /** The planting this harvest came from. */
@@ -308,6 +331,7 @@ export const ProjectDocSchema = z.object({
   customTasks: z.array(CustomTaskSchema).default([]),
   rotationHistory: z.array(RotationRecordSchema).default([]),
   harvestLog: z.array(HarvestLogEntrySchema).default([]),
+  careTasks: z.array(CareTaskSchema).default([]),
   notes: z.array(NoteSchema).default([]),
   /**
    * Plant records carried inside the project (from imports or user-defined

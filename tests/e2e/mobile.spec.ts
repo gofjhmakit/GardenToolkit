@@ -268,3 +268,23 @@ test('zoom controls sit below the ruler', async ({ page }) => {
   const z = await page.getByRole('group', { name: 'Zoom' }).boundingBox();
   expect(z!.y).toBeGreaterThanOrEqual(c.y + 20);
 });
+
+test('selection action bar: rotate, duplicate and delete without a keyboard', async ({ page }) => {
+  await newPhoneGarden(page);
+  const t = await touchApi(page);
+  const c = await canvas(page);
+  await page.getByRole('button', { name: 'Draw a bed' }).tap();
+  await t.drag({ x: c.x + 60, y: c.y + 200 }, { x: c.x + 260, y: c.y + 340 });
+  await page.getByRole('button', { name: /^Select/ }).tap();
+  await t.tap({ x: c.x + 160, y: c.y + 270 });
+  const bar = page.getByRole('toolbar', { name: 'Selection actions' });
+  await expect(bar).toBeVisible();
+  await bar.getByRole('button', { name: 'Rotate 90°' }).tap();
+  const rot = (await objects(page))[0].transform.rotation;
+  expect((((rot % 360) + 360) % 360)).toBeCloseTo(90);
+  await bar.getByRole('button', { name: 'Duplicate' }).tap();
+  expect(await objects(page)).toHaveLength(2);
+  await bar.getByRole('button', { name: 'Delete' }).tap();
+  expect(await objects(page)).toHaveLength(1);
+  await expect(bar).toBeHidden();
+});

@@ -29,7 +29,7 @@ export function HarvestView() {
   const cal = useMemo(() => generatePlantingCalendar(doc, lookup), [doc, lookup]);
   const total = sumHarvest(rows.map((r) => r.harvest));
   const seasonPlantingIds = new Set(rows.map((r) => r.planting.id));
-  const seasonLog = doc.harvestLog.filter((h) => seasonPlantingIds.has(h.plantingId));
+  const seasonLog = (doc.harvestLog ?? []).filter((h) => seasonPlantingIds.has(h.plantingId));
   const logged = seasonLog.reduce((s, h) => s + (h.amountKg ?? 0), 0);
   const byPlant = new Map<string, { name: string; qty: number; qtyUnknown: boolean; total: Range | null; excluded: number; windows: { start: string; end: string | null }[]; areas: string[]; confidence: string; color: string; assumptions: string[] }>();
   for (const r of rows) {
@@ -138,13 +138,13 @@ function HarvestLogSection({ rows, estimate, log }: { rows: PlantingRow[]; estim
   const add = () => {
     if (!pid) return;
     useEditor.getState().commit('Log harvest', (d) => {
-      d.harvestLog.push({ id: newId('harvest'), plantingId: pid, date, amountKg: amount ?? null, note: note.trim() });
+      (d.harvestLog ??= []).push({ id: newId('harvest'), plantingId: pid, date, amountKg: amount ?? null, note: note.trim() });
     });
     setAmount(undefined);
     setNote('');
   };
   const del = (id: string) =>
-    useEditor.getState().commit('Delete harvest log entry', (d) => { d.harvestLog = d.harvestLog.filter((h) => h.id !== id); });
+    useEditor.getState().commit('Delete harvest log entry', (d) => { d.harvestLog = (d.harvestLog ?? []).filter((h) => h.id !== id); });
 
   const sorted = [...log].sort((a, b) => b.date.localeCompare(a.date));
   const logged = log.reduce((s, h) => s + (h.amountKg ?? 0), 0);

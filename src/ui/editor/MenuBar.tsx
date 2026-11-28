@@ -129,6 +129,7 @@ export function MenuBar({ onHome, onHelp, compact = false }: { onHome: () => voi
       { type: 'separator' },
       { label: t('Snap to grid'), checked: doc.settings.snapToGrid, onSelect: () => commitSetting('Toggle grid snapping', { snapToGrid: !doc.settings.snapToGrid }) },
       { label: t('Snap to objects & guides'), checked: doc.settings.snapToObjects, onSelect: () => commitSetting('Toggle object snapping', { snapToObjects: !doc.settings.snapToObjects }) },
+      { label: t('Snap to blueprint corners'), checked: prefs.snapToBlueprint, disabled: doc.backgrounds.length === 0, onSelect: () => prefs.set({ snapToBlueprint: !prefs.snapToBlueprint }) },
       { type: 'separator' },
       { label: t('Layers panel'), checked: prefs.showLeftPanel, onSelect: () => prefs.set({ showLeftPanel: !prefs.showLeftPanel }) },
       { label: t('Inspector panel'), checked: prefs.showRightPanel, onSelect: () => prefs.set({ showRightPanel: !prefs.showRightPanel }) },
@@ -137,6 +138,7 @@ export function MenuBar({ onHome, onHelp, compact = false }: { onHome: () => voi
       { label: t('System'), checked: prefs.theme === 'system', onSelect: () => prefs.set({ theme: 'system' }) },
       { label: t('Light'), checked: prefs.theme === 'light', onSelect: () => prefs.set({ theme: 'light' }) },
       { label: t('Dark'), checked: prefs.theme === 'dark', onSelect: () => prefs.set({ theme: 'dark' }) },
+      { label: t('Night-paper canvas'), checked: prefs.darkCanvas, onSelect: () => prefs.set({ darkCanvas: !prefs.darkCanvas }) },
     ],
     arrange: () => [
       { label: t('Group'), shortcut: 'Mod+G', disabled: sel < 2, onSelect: groupSelection },

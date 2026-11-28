@@ -102,6 +102,8 @@ test.describe('CAD-style editing', () => {
   test('rotation handle with Shift snaps to 15°', async ({ page }) => {
     const c = await toPage(page, 2000, 1500);
     await page.mouse.click(c.x, c.y);
+    // The handle only exists once the bed is selected; under load the click can lag behind.
+    await expect.poll(() => state<number>(page, '(s) => s.selection.length')).toBe(1);
     const view = await state<any>(page, '(s) => s.view');
     const top = await toPage(page, 2000, 1000);
     const handle = { x: top.x, y: top.y - 26 };

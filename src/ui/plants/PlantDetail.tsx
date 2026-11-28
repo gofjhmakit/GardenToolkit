@@ -122,6 +122,11 @@ export function PlantDetail({ plant }: { plant: Plant }) {
           </span>
         ))}
       </div>
+      {plant.tags.includes('names-only') && (
+        <div className="callout info" style={{ margin: '4px 0 8px' }}>
+          <span className="small">{t('Names and taxonomy only (from Wikidata, public domain). There is no growing data for this plant yet, so quantities, dates and yields cannot be calculated. To plan with it, add it under My plants with your own spacing and timing.')}</span>
+        </div>
+      )}
       {(names.length > 0 || plant.names.common.en?.length > 1 || plant.names.synonyms.length > 0) && (
         <dl className="kv">
           {(plant.names.common[language()]?.length ?? 0) > 1 && <Row label={t('Also called')} value={plant.names.common[language()].slice(1).join(', ')} />}
@@ -132,6 +137,9 @@ export function PlantDetail({ plant }: { plant: Plant }) {
         </dl>
       )}
 
+      {/* Names-only reference records have no growing data: skip the empty sections. */}
+      {!plant.tags.includes('names-only') && (
+        <>
       <section className="detail-section">
         <h4>{t('Growing conditions')}</h4>
         <dl className="kv">
@@ -229,6 +237,8 @@ export function PlantDetail({ plant }: { plant: Plant }) {
           <p className="muted small">{t('No companion relationships recorded.')}</p>
         )}
       </section>
+        </>
+      )}
 
       <section className="detail-section">
         <h4>{t('Data source')}</h4>

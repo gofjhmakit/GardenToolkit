@@ -45,6 +45,14 @@ describe('generatePlantingCalendar', () => {
     expect(cal.events.filter((e) => e.type === 'succession').length).toBeGreaterThan(2);
   });
 
+  it('treats plantings without a succession setting (older data) as automatic', () => {
+    const { doc } = setup(['raphanus-sativus']);
+    delete (doc.plantings.p0 as Partial<Planting>).succession;
+    delete (doc as Partial<ProjectDoc>).careTasks;
+    const cal = generatePlantingCalendar(doc, lookup);
+    expect(cal.events.filter((e) => e.type === 'succession').length).toBeGreaterThan(2);
+  });
+
   it('respects the per-planting succession mode', () => {
     const off = setup(['raphanus-sativus']);
     off.doc.plantings.p0.succession = { mode: 'off' };

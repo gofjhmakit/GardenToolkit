@@ -13,7 +13,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "data:wikidata": "node scripts/import-wikidata.mjs",
+    "data:wikidata": "node scripts/import-wikidata.mjs --named-only",
     "data:build": "node scripts/build-plant-data.mjs",
     "prebuild": "node scripts/build-plant-data.mjs"
   },

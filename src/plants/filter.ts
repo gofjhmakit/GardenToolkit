@@ -80,7 +80,9 @@ export function filterPlants(
       .map((id) => catalog.get(id))
       .filter((p): p is Plant => !!p);
   } else {
-    candidates = catalog.all().sort((a, b) => plantDisplayName(a, language).localeCompare(plantDisplayName(b, language)));
+    // Browsing: plants with growing data first, then names-only reference records; A–Z within each.
+    const namesOnly = (p: Plant) => (p.tags.includes('names-only') ? 1 : 0);
+    candidates = catalog.all().sort((a, b) => namesOnly(a) - namesOnly(b) || plantDisplayName(a, language).localeCompare(plantDisplayName(b, language)));
   }
   if (!isFilterActive(f)) return candidates;
   return candidates.filter((p) => matchesFilter(p, f, favourites, anchors));

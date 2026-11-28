@@ -22,6 +22,7 @@ export type CalendarEventType =
   | 'plant-out'
   | 'succession'
   | 'harvest'
+  | 'care'
   | 'custom';
 
 export interface CalendarEvent {
@@ -92,6 +93,7 @@ function eventTitle(type: CalendarEventType, name: string, where: string): strin
     'plant-out': tr('Plant:'),
     succession: tr('Succession sow:'),
     harvest: tr('Harvest:'),
+    care: '',
     custom: '',
   };
   return `${verb[type]} ${name}${where ? ` (${where})` : ''}`.trim();
@@ -132,6 +134,9 @@ function harvestWindow(
   if (t.harvest) return resolveWindow(t.harvest, a);
   return null;
 }
+
+/** Safety cap on occurrences generated per recurring task and season. */
+export const MAX_CARE_OCCURRENCES = 200;
 
 export function generatePlantingCalendar(
   doc: ProjectDoc,
@@ -210,7 +215,8 @@ export function generatePlantingCalendar(
     const sTrans = !useDirect && transplant ? push('transplant', transplant, planting.dates.transplant) : null;
     const sOut = plantOut ? push('plant-out', plantOut, planting.dates.transplant) : null;
 
-    const succ = planting.succession;
+    // Plantings from older or hand-built data may lack the field.
+    const succ = planting.succession ?? { mode: 'auto' as const };
     if (sDirect && direct && succ.mode !== 'off') {
       const custom = succ.mode === 'custom';
       const interval = custom ? (succ.intervalDays ?? t.successionIntervalDays?.max ?? null) : (t.successionIntervalDays?.max ?? null);
@@ -302,6 +308,39 @@ export function generatePlantingCalendar(
       note: task.notes,
       warnings: [],
     });
+  }
+
+  // Recurring care (watering, feeding …): one event per occurrence, with a stable
+  // id so done/hidden/date overrides stick when the calendar is regenerated.
+  for (const task of doc.careTasks ?? []) {
+    if (!task.enabled || task.everyDays < 1) continue;
+    const from = task.from ? monthDayToIso(season, task.from) : anchors.lastFrost;
+    let until = task.until ? monthDayToIso(season, task.until) : anchors.firstFrost;
+    if (until < from) until = task.until ? monthDayToIso(season + 1, task.until) : from;
+    const where = task.objectIds
+      .map((id) => doc.objects[id])
+      .filter(Boolean)
+      .map((o) => o.code || o.name)
+      .join(', ');
+    let d = from;
+    for (let n = 0; d <= until && n < MAX_CARE_OCCURRENCES; n++) {
+      events.push({
+        id: `${task.id}:${d}`,
+        type: 'care',
+        title: where ? `${task.title} (${where})` : task.title,
+        start: d,
+        end: null,
+        plantingId: null,
+        plantId: null,
+        objectIds: [...task.objectIds],
+        basis: task.everyDays === 1 ? tr('Daily (recurring care)') : tr('Every {{days}} days (recurring care)', { days: task.everyDays }),
+        overridden: false,
+        done: false,
+        note: task.notes,
+        warnings: [],
+      });
+      d = addDays(d, task.everyDays);
+    }
   }
 
   // Apply user overrides.

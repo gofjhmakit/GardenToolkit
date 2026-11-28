@@ -3102,3 +3102,28 @@ html {
   padding: 1px 5px;
   background: var(--panel-2);
 }
+
+/* --------------------------------------------------------------------------
+   Touch: floating selection actions — canvas/SelectionActionBar.tsx
+   -------------------------------------------------------------------------- */
+.sel-actions {
+  /* Docked by the left ruler: clear of the centre (pinch), the bottom (pan) and the zoom controls. */
+  position: absolute;
+  z-index: 6;
+  left: 28px;
+  top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  touch-action: manipulation;
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  animation: gt-fade-in var(--dur-2) var(--ease-out);
+}
+.sel-actions .icon-btn {
+  width: 44px;
+  height: 44px;
+}

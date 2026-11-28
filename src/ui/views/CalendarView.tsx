@@ -8,6 +8,7 @@ import { newId } from '../../lib/ids';
 import { calendarCsv, calendarIcs } from '../../reports/csv';
 import { downloadText, safeFileName } from '../../lib/download';
 import { Checkbox } from '../components/Fields';
+import { CareSchedule } from './CareSchedule';
 import { t, tn } from '../../i18n';
 
 export const EVENT_COLORS: Record<CalendarEvent['type'], string> = {
@@ -18,6 +19,7 @@ export const EVENT_COLORS: Record<CalendarEvent['type'], string> = {
   'plant-out': '#1A727B',
   succession: '#4F9A43',
   harvest: '#C66A38',
+  care: '#2D6E9E',
   custom: '#814AAB',
 };
 
@@ -29,6 +31,7 @@ export const TYPE_LABELS: Record<CalendarEvent['type'], string> = {
   'plant-out': t('Plant out'),
   succession: t('Succession'),
   harvest: t('Harvest'),
+  care: t('Care'),
   custom: t('Task'),
 };
 
@@ -37,9 +40,10 @@ export function CalendarView() {
   const lookup = usePlantLookup();
   const cal = useMemo(() => generatePlantingCalendar(doc, lookup), [doc, lookup]);
   const [showDone, setShowDone] = useState(true);
+  const [showCare, setShowCare] = useState(true);
   const [taskTitle, setTaskTitle] = useState('');
   const [taskDate, setTaskDate] = useState(`${doc.settings.activeSeason}-05-01`);
-  const groups = groupEventsByMonth(cal.events.filter((e) => showDone || !e.done));
+  const groups = groupEventsByMonth(cal.events.filter((e) => (showDone || !e.done) && (showCare || e.type !== 'care')));
   const hiddenCount = Object.values(doc.calendarOverrides).filter((o) => o.hidden).length;
   const setOverride = (id: string, patch: Record<string, unknown>, label: string) =>
     useEditor.getState().commit(label, (d) => {
@@ -64,6 +68,7 @@ export function CalendarView() {
         </div>
         <span className="spacer" />
         <Checkbox checked={showDone} onChange={setShowDone} label={t('Show completed')} />
+        {(doc.careTasks?.length ?? 0) > 0 && <Checkbox checked={showCare} onChange={setShowCare} label={t('Show recurring care')} />}
         <button className="btn" onClick={() => downloadText(calendarIcs(doc, lookup), `${safeFileName(doc.meta.name)}-calendar.ics`, 'text/calendar')}>
           <Download size={14} />{' '}{t('iCal')}
         </button>
@@ -106,6 +111,7 @@ export function CalendarView() {
           </button>
         )}
       </form>
+      <CareSchedule />
       {cal.events.length === 0 && <div className="empty-state">{t('No events yet — add plants to your beds to generate the calendar.')}</div>}
       <div>
         {[...groups.entries()].map(([ym, events]) => {

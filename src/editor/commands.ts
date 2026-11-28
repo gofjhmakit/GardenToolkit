@@ -503,7 +503,7 @@ export function updatePlanting(doc: ProjectDoc, id: string, patch: Partial<Omit<
   Object.assign(p, rest);
   if (spacing) p.spacing = { ...p.spacing, ...spacing };
   if (dates) p.dates = { ...p.dates, ...dates };
-  if (succession) p.succession = { ...p.succession, ...succession };
+  if (succession) p.succession = { ...(p.succession ?? { mode: 'auto' }), ...succession };
 }
 
 export function removePlantings(doc: ProjectDoc, ids: readonly string[]): void {

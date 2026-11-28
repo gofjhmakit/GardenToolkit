@@ -38,9 +38,15 @@ export const usePlants = create<PlantState>()((set, get) => ({
     set({ status: 'loading' });
     const catalog = new PlantCatalog();
     const errors: string[] = [];
-    for (const url of BUNDLED_DATASETS) {
+    // Fetch in parallel; add in a fixed order so curated data always loads first.
+    const fetched = await Promise.allSettled(BUNDLED_DATASETS.map((url) => fetchDataset(url)));
+    for (const r of fetched) {
+      if (r.status === 'rejected') {
+        errors.push(r.reason instanceof Error ? r.reason.message : String(r.reason));
+        continue;
+      }
       try {
-        catalog.addDataset(await fetchDataset(url), 'bundled');
+        catalog.addDataset(r.value, 'bundled');
       } catch (e) {
         errors.push(e instanceof Error ? e.message : String(e));
       }

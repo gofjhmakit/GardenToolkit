@@ -24,12 +24,14 @@
 - View: pan, zoom (wheel, pinch, buttons, 100 %), fit to screen, zoom to selection, rulers, grid, scale bar, and cursor coordinates in real units.
 
 **Planting**
-- Inspector for every object kind, with growing conditions, a materials estimate for raised beds, and tree details.
-- Plant database of 498 curated records, focused on what grows outdoors in Finland, with Finnish names and winter-hardiness zones, pest, disease and watering notes for every plant, and usage notes (food, traditional use, cautions) for 129 herbs: search (fuzzy, accent-insensitive, Finnish names), filters (category, light, water, lifecycle, edibility, sowing/harvest month, spacing data), favourites, recent plants, a virtualised list, full details with provenance, and custom plants.
+- Inspector for every object kind, with growing conditions, a materials estimate (soil/compost bags, edging boards and mulch for raised beds; mulch for in-ground beds), and tree details.
+- Plant database of 3,126 plants: 498 curated records focused on what grows outdoors in Finland, with Finnish names and winter-hardiness zones, pest, disease and watering notes for every plant, and usage notes (food, traditional use, cautions) for 129 herbs: search (fuzzy, accent-insensitive, Finnish names), filters (category, light, water, lifecycle, edibility, sowing/harvest month, spacing data), favourites, recent plants, a virtualised list, full details with provenance, and custom plants. A further 2,628 species from Wikidata (CC0) add names and taxonomy — 1,319 with Finnish names — clearly marked as names-only and ranked below curated plants.
 - Assign a plant to many areas at once, with a quantity preview per area.
 - Calculator: shape-aware capacity for rows, spaced plants, square/triangular grids, broadcast sowing and single plants. Handles shared beds, explicit shares, spacing/margin/pattern overrides and quantity overrides, gives seed estimates, and explains every result.
 - Harvest ranges with basis, confidence and assumptions, plus your own yield overrides. "Unavailable" is shown when there's no data.
-- Calendar: generated from your frost dates, with editable dates, done/hidden states, custom tasks and a timeline, exportable as iCal/CSV.
+- Calendar: generated from your frost dates, with editable dates, done/hidden states, custom tasks and a timeline, exportable as iCal/CSV. Per-planting succession sowings (automatic, single, or your own interval and count).
+- Recurring care: watering, feeding, weeding and other repeating jobs on the calendar, with a suggested watering schedule from each bed's thirstiest plant (raised beds and planters more often).
+- Season overview (what needs doing now, overdue, coming up), a seed & shopping list with CSV, and a harvest log comparing what you picked against the estimate.
 - Crop rotation analysis with suggestions and recorded history. Companion notes labelled by evidence level. Warnings for sun, Finnish/USDA hardiness and container suitability.
 
 **Documents**
@@ -38,16 +40,17 @@
 
 **Platform**
 - Light and dark themes, plus a high-contrast colour theme, four seasonal accent palettes (Blossom, Sea, Harvest, Frost) and an optional dark "night-paper" drawing canvas — all chosen in Settings and verified for WCAG contrast. Accessibility (semantic controls, focus rings, keyboard access, axe checks in CI).
+- Command palette (⌘/Ctrl-K), home-screen search and sort, and a first-run welcome tour.
+- Touch: finger-sized handles and a docked selection bar (duplicate, rotate 90°, add plants, delete) on touch screens.
 - Full Finnish translation (UI, reports, number and date formats, plant names and plant texts) with a language switch in Settings.
 
 ## Known limitations / next steps
 
-1. **Plant data depth.** The bundled data is 498 curated records compiled from general guidance, not cited per field (see PLANT_DATA.md). Next: run `npm run data:wikidata` where Wikidata is reachable (it adds thousands of names-only species), then add cited, per-field sources and region-specific (Finnish) timing data.
+1. **Plant data depth.** The 498 curated records are compiled from general guidance, not cited per field (see PLANT_DATA.md); the Wikidata species carry names only. Next: cited, per-field sources for the curated records, and growing data for the most-wanted names-only species. **Finnish frost dates:** the zone presets are still rounded approximations. No official per-zone frost-date normals were found (November 2026); FMI publishes thermal-growing-season statistics, which are a different quantity, and a research grid of thermal-season dates exists ([Zenodo 15797041](https://zenodo.org/records/15797041)). Replace the presets only with a properly cited source.
 2. **Canvas:**
-   - no snapping to the blueprint image contents;
+   - blueprint snapping uses detected *corners* only (not straight edges or line midpoints);
    - multi-selection resize with arbitrarily rotated objects keeps the aspect ratio;
-   - no rotation handle for the blueprint (use the inspector);
-   - no touch-optimised gestures beyond pinch and pan.
-3. **Harvest logging** (actual vs. estimated), recurring care tasks, a watering/fertiliser schedule, irrigation planning, seed inventory and a shopping list. The data model already separates estimates from overrides and supports seasons, tasks and notes, so these can be added on top.
-4. **Material calculator.** The raised-bed soil volume and edging estimate is in place. Lumber, irrigation and mulch are not implemented yet.
+   - no two-finger rotation of objects on touch screens (use the selection bar's Rotate 90° or the inspector).
+3. **Garden journal and inventory.** Harvest logging, recurring care and the shopping list are in place. Not yet: a dated photo journal, seed inventory that carries stock from year to year (the shopping list's ticks are per session), and weather-aware watering.
+4. **Material calculator.** Soil/compost, edging boards and mulch are estimated with stated assumptions (50 L bags, 15 cm × 2.4 m boards, 5 cm mulch). Not yet: user-adjustable assumptions and irrigation (drip line, fittings).
 5. **Optional sync or sharing.** Not planned by default. If added, reference data and personal data must stay clearly separated (datasets already carry origin metadata).

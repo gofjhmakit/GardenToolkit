@@ -134,8 +134,9 @@ test.describe('planting workflow & views', () => {
     await page.getByRole('tab', { name: 'Plant database' }).click();
     await page.getByRole('button', { name: 'Herb', exact: true }).click();
     // A category filter narrows the list (counts follow the dataset, so compare, don't hard-code).
-    const count = page.getByText(/^\d+ of \d+ plants$/);
-    const counts = async () => ((await count.textContent()) ?? '').match(/\d+/g)!.map(Number);
+    // Counts are grouped by thousands ("236 of 3,126 plants").
+    const count = page.getByText(/^[\d,]+ of [\d,]+ plants$/);
+    const counts = async () => ((await count.textContent()) ?? '').replace(/,/g, '').match(/\d+/g)!.map(Number);
     // Wait until the filter has been applied (the count starts as "N of N").
     await expect.poll(async () => { const [shown, total] = await counts(); return shown < total; }).toBe(true);
     const [shown] = await counts();
@@ -229,7 +230,7 @@ test.describe('exports', () => {
     expect((await grab(/^Calendar$/)).buf.toString()).toContain('Sow outdoors');
     expect((await grab(/Calendar \(iCal\)/)).buf.toString()).toContain('BEGIN:VEVENT');
     const json = await grab(/Single JSON file/);
-    expect(JSON.parse(json.buf.toString())).toMatchObject({ format: 'garden-toolkit-project', schemaVersion: 1 });
+    expect(JSON.parse(json.buf.toString())).toMatchObject({ format: 'garden-toolkit-project', schemaVersion: 2 });
   });
 
   test('all PDF documents', async ({ page }) => {
@@ -305,6 +306,8 @@ test.describe('accessibility', () => {
     }
     expect(await page.evaluate(() => document.activeElement?.textContent)).toContain('New garden');
     await page.keyboard.press('Enter');
+    // The dialog moves focus to its name field on the next frame; submit only once it has.
+    await expect(page.locator('#new-name')).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('application')).toBeVisible();
     await page.getByRole('tab', { name: 'Plant database' }).focus();
