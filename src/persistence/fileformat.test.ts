@@ -46,11 +46,12 @@ describe('public file format mapping', () => {
   });
   it('rejects files without a version or from the future', () => {
     expect(() => migrateProjectFile({ format: 'garden-toolkit-project' })).toThrow(/schemaVersion/);
-    expect(() => migrateProjectFile({ schemaVersion: 3 })).toThrow(/newer/);
+    expect(() => migrateProjectFile({ schemaVersion: 4 })).toThrow(/newer/);
     // The current version passes through unchanged.
-    expect(migrateProjectFile({ schemaVersion: 2, a: 1 })).toEqual({ schemaVersion: 2, a: 1 });
-    // An older (v1) file is upgraded to the current version.
-    expect(migrateProjectFile({ schemaVersion: 1, a: 1 })).toEqual({ schemaVersion: 2, a: 1 });
+    expect(migrateProjectFile({ schemaVersion: 3, a: 1 })).toEqual({ schemaVersion: 3, a: 1 });
+    // Older (v1, v2) files are upgraded to the current version.
+    expect(migrateProjectFile({ schemaVersion: 1, a: 1 })).toEqual({ schemaVersion: 3, a: 1 });
+    expect(migrateProjectFile({ schemaVersion: 2, a: 1 })).toEqual({ schemaVersion: 3, a: 1 });
   });
 });
 

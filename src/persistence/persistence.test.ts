@@ -17,6 +17,7 @@ import {
   storeImportedProject,
   assetsForProject,
   MAX_AUTO_SNAPSHOTS,
+  pruneAssets,
 } from './projectRepo';
 import { buildProjectJson, buildProjectPackage, importProjectFile } from './projectPackage';
 import { migrateRawDoc, parseStoredDoc } from './migrations';
@@ -118,7 +119,16 @@ describe('schema migration', () => {
     expect(res.ok).toBe(true);
     expect(res.ok && res.migratedFrom).toBe(1);
     expect(res.ok && res.doc.harvestLog).toEqual([]);
-    expect(res.ok && res.doc.docVersion).toBe(2);
+    expect(res.ok && res.doc.docVersion).toBe(3);
+  });
+  it('backfills seed stock, shopping ticks and journal when upgrading a v2 document', () => {
+    const { doc } = sampleProject();
+    const { seedStock: _s, shoppingDone: _d, journal: _j, ...rest } = doc;
+    const res = parseStoredDoc({ ...rest, docVersion: 2 });
+    expect(res.ok && res.migratedFrom).toBe(2);
+    expect(res.ok && res.doc.seedStock).toEqual([]);
+    expect(res.ok && res.doc.shoppingDone).toEqual({});
+    expect(res.ok && res.doc.journal).toEqual([]);
   });
   it('runs custom migration chains in order', () => {
     const chain = { 0: (d: Record<string, unknown>) => ({ ...d, a: 1, docVersion: 1 }), 1: (d: Record<string, unknown>) => ({ ...d, b: (d.a as number) + 1, docVersion: 2 }) };
@@ -137,6 +147,49 @@ describe('schema migration', () => {
     expect(res.doc.layers.some((l) => l.objectIds.includes(bed.id))).toBe(true);
     expect(res.doc.objects[bed.id].groupId).toBeNull();
     expect(res.doc.plantings.ghost).toBeUndefined();
+  });
+});
+
+describe('journal photos', () => {
+  beforeEach(() => setDb(openDatabase(`test-${Math.random()}`)));
+  function withPhoto() {
+    const s = sampleProject();
+    const photo: AssetRecord = { ...s.asset, id: 'ast-photo', name: 'bed.jpg' };
+    s.doc.journal.push({ id: 'j1', date: '2026-06-01', text: 'Sowed carrots', objectIds: [s.bed.id], photos: ['ast-photo'] });
+    s.doc.seedStock.push({ id: 'st1', plantId: 'daucus-carota-sativus', variety: '', seeds: 500, packedYear: 2025, note: '' });
+    s.doc.shoppingDone['2026'] = ['daucus-carota-sativus|'];
+    return { ...s, photo };
+  }
+  it('travel with a package, re-keyed to fresh asset ids', async () => {
+    const { doc, asset, photo } = withPhoto();
+    const res = await importProjectFile(await buildProjectPackage(doc, [asset, photo], lookup), known);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.assets).toHaveLength(2);
+    const newPhoto = res.doc.journal[0].photos[0];
+    expect(newPhoto).not.toBe('ast-photo');
+    expect(res.assets.map((a) => a.id)).toContain(newPhoto);
+    expect(res.doc.journal[0].objectIds).toEqual(doc.journal[0].objectIds);
+    expect(res.doc.seedStock).toEqual(doc.seedStock);
+    expect(res.doc.shoppingDone).toEqual(doc.shoppingDone);
+  });
+  it('are dropped from a JSON export without images', async () => {
+    const { doc, asset, photo } = withPhoto();
+    const res = await importProjectFile(await buildProjectJson(doc, [asset, photo], lookup, false), known);
+    expect(res.ok && res.doc.journal[0].photos).toEqual([]);
+    expect(res.ok && res.doc.journal[0].text).toBe('Sowed carrots');
+  });
+  it('are copied when duplicating and kept by asset cleanup', async () => {
+    const { doc, asset, photo } = withPhoto();
+    await storeImportedProject(doc, [asset, photo]);
+    expect(await pruneAssets(doc.id)).toBe(0);
+    const copy = await duplicateProject(doc, 'Copy');
+    const ids = (await assetsForProject(copy.id)).map((a) => a.id);
+    expect(ids).toHaveLength(2);
+    expect(ids).toContain(copy.journal[0].photos[0]);
+    // Removing the photo from the entry makes it collectable.
+    await saveProject({ ...doc, journal: [{ ...doc.journal[0], photos: [] }] });
+    expect(await pruneAssets(doc.id)).toBe(1);
   });
 });
 
@@ -163,7 +216,7 @@ describe('project import/export', () => {
     const text = await blob.text();
     const parsed = JSON.parse(text);
     expect(parsed.format).toBe('garden-toolkit-project');
-    expect(parsed.schemaVersion).toBe(2);
+    expect(parsed.schemaVersion).toBe(3);
     expect(parsed.objects[0].geometry).toBeDefined();
     expect(parsed.plants.length).toBe(2); // plant snapshots travel with the project
     const res = await importProjectFile(blob, known);

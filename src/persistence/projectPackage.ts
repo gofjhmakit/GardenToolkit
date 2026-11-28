@@ -139,6 +139,7 @@ export async function buildProjectJson(
   } else {
     file.assets = [];
     file.backgrounds = [];
+    file.journal = file.journal.map((e) => ({ ...e, photos: [] }));
   }
   return new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' });
 }

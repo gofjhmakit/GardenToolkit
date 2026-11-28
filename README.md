@@ -13,8 +13,10 @@ editor, plant database, planting calculator, planting calendar and garden docume
   explanation, and your overrides are kept.
 - **Plan**: a calendar built from your frost dates, succession sowings, recurring care such as a
   suggested watering schedule, a season overview of what to do now, harvest ranges with their
-  assumptions, a harvest log of what you actually picked, a seed & shopping list, a care guide,
-  crop rotation and companion notes labelled by evidence level.
+  assumptions, a harvest log of what you actually picked, a seed & shopping list that subtracts
+  the seed you already have in stock, a garden journal with photos, a care guide, crop rotation
+  and companion notes labelled by evidence level. Material estimates (soil, edging, mulch, drip
+  line) use the bag and board sizes you set.
 - **Export** a planting plan, garden design, care guide, calendar, harvest plan and a complete
   report as PDF, plus SVG/PNG plans, CSV, iCal and full project backups.
 - **Works on phones and tablets.** On screens up to 900 px wide (and phones held sideways) the

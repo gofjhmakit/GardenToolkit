@@ -25,7 +25,7 @@ import { flushSave, markLoaded, resetAutosave } from './autosave';
 import { useAssetUrls } from './assets';
 import { usePlants } from './plantStore';
 import { makeLookup } from './lookup';
-import { prepareBlueprint } from './images';
+import { prepareBlueprint, preparePhoto } from './images';
 import { announceClosed, announceOpen, useTabGuard } from './tabGuard';
 import { toast } from '../ui/components/feedback';
 import { t, tn } from '../i18n';
@@ -183,6 +183,33 @@ export async function restoreSnapshot(snapshotId: string): Promise<boolean> {
     Object.assign(d, restored);
   });
   return true;
+}
+
+/** Stores a journal photo for the open project and returns its asset id (null on failure, after a toast). */
+export async function importJournalPhoto(file: File): Promise<string | null> {
+  const doc = editorApi.getState().doc;
+  if (!doc) return null;
+  let prepared;
+  try {
+    prepared = await preparePhoto(file);
+  } catch (e) {
+    toast('error', t('Could not import the image'), [e instanceof Error ? e.message : String(e)]);
+    return null;
+  }
+  const assetId = newId('ast');
+  await putAsset({
+    id: assetId,
+    projectId: doc.id,
+    name: prepared.name,
+    mimeType: prepared.mimeType,
+    byteSize: prepared.blob.size,
+    width: prepared.width,
+    height: prepared.height,
+    blob: prepared.blob,
+    createdAt: new Date().toISOString(),
+  });
+  useAssetUrls.getState().register(assetId, prepared.blob);
+  return assetId;
 }
 
 /** Imports an image/PDF as a blueprint background, centred in the current view. */

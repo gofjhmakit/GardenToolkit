@@ -32,7 +32,7 @@ export type ToolId =
   | 'shrub'
   | 'calibrate';
 
-export type Workspace = 'design' | 'overview' | 'plantings' | 'calendar' | 'harvest' | 'shopping' | 'care' | 'rotation' | 'plants' | 'reports' | 'settings';
+export type Workspace = 'design' | 'overview' | 'plantings' | 'calendar' | 'harvest' | 'journal' | 'shopping' | 'care' | 'rotation' | 'plants' | 'reports' | 'settings';
 
 /** screen = world × scale + (x, y). scale is screen pixels per millimetre. */
 export interface View {

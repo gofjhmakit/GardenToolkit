@@ -43,5 +43,7 @@
   "{{name}} added to {{count}} areas_other": "{{name}} added to {{count}} areas",
   "Add plants to {{count}} selected areas_one": "Add plants to {{count}} selected area",
   "{{count}} crops without yield data_one": "{{count}} crop without yield data",
-  "root (plant part)": "root"
+  "root (plant part)": "root",
+  "{{count}} seasons old_one": "{{count}} season old",
+  "{{count}} seasons old_other": "{{count}} seasons old"
 }

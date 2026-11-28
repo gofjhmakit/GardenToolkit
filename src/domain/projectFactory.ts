@@ -65,6 +65,9 @@ export function createProject(
     rotationHistory: [],
     harvestLog: [],
     careTasks: [],
+    seedStock: [],
+    shoppingDone: {},
+    journal: [],
     notes: [],
     embeddedPlants: {},
   };

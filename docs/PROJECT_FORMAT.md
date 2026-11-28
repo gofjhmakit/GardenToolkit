@@ -1,8 +1,8 @@
 # Garden Toolkit project format
 
-`format: "garden-toolkit-project"`, `schemaVersion: 2`
+`format: "garden-toolkit-project"`, `schemaVersion: 3`
 
-> **Version history.** `schemaVersion: 2` adds the top-level `harvestLog` array (logged actual harvests) and `careTasks` (recurring care such as watering). Files are upgraded step by step by `FILE_MIGRATIONS`; a v1 file is read by backfilling empty arrays.
+> **Version history.** `schemaVersion: 2` adds the top-level `harvestLog` array (logged actual harvests) and `careTasks` (recurring care such as watering). `schemaVersion: 3` adds `seedStock` (seeds on the shelf, carried across seasons), `shoppingDone` (shopping-list lines ticked off, per season) and `journal` (dated entries whose `photos` are asset ids, exported like blueprint images). Files are upgraded step by step by `FILE_MIGRATIONS`; older files are read by backfilling empty values. A JSON export without images drops journal photos but keeps the entries.
 
 The format is defined and validated by `ProjectFileSchema` in `src/persistence/projectFile.ts`. It
 is deliberately separate from the internal IndexedDB document, and explicit mapping functions
@@ -33,7 +33,7 @@ from importing.
 ```jsonc
 {
   "format": "garden-toolkit-project",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "exportedAt": "2026-09-25T12:00:00.000Z",
   "generator": { "name": "Garden Toolkit", "version": "1.3.0" },
   "units": { "length": "mm", "angle": "deg", "coordinates": "…" },
@@ -63,6 +63,9 @@ from importing.
   "rotationHistory": [ { "id", "objectId", "season", "group", "crop" } ],
   "harvestLog": [ { "id", "plantingId", "date", "amountKg", "note" } ],
   "careTasks": [ { "id", "title", "kind", "everyDays", "from", "until", "objectIds", "enabled", "notes" } ],
+  "seedStock": [ { "id", "plantId", "variety", "seeds", "packedYear", "note" } ],
+  "shoppingDone": { "2026": [ "<plantId>|<variety>" ] },
+  "journal": [ { "id", "date", "text", "objectIds", "photos": [ "<asset id>" ] } ],
   "notes": [ { "id", "title", "body", "createdAt", "updatedAt" } ],
   "plants": [ /* full plant records referenced by plantings (see PLANT_DATA.md) */ ],
   "assets": [ { "id", "path", "mimeType", "byteSize", "width", "height", "name", "data?" } ]

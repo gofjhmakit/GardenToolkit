@@ -80,3 +80,35 @@ export function groupSeedListByCategory(items: SeedListItem[]): Map<SeedCategory
   }
   return m;
 }
+
+/** Key for matching seed stock to list lines: plant + variety (variety compared case-insensitively). */
+export function stockKey(plantId: string, variety: string): string {
+  return `${plantId}|${variety.trim().toLowerCase()}`;
+}
+
+export interface StockLine {
+  /** Seeds counted in stock for this plant+variety (null = nothing counted). */
+  inStock: number | null;
+  /** Stock entries matched (some may be uncounted). */
+  entries: number;
+  /** Seeds still to buy for the upper estimate; 0 = covered; null = unknown. */
+  toBuy: number | null;
+}
+
+/**
+ * Compares a line's seed estimate with what's on the shelf. Covered means the
+ * stock reaches the *upper* estimate, so a "covered" line never leaves you short.
+ */
+export function compareStock(item: Pick<SeedListItem, 'plantId' | 'variety' | 'seeds' | 'fromSeed'>, stock: { plantId: string; variety: string; seeds: number | null }[]): StockLine {
+  const key = stockKey(item.plantId, item.variety);
+  let inStock: number | null = null;
+  let entries = 0;
+  for (const s of stock) {
+    if (stockKey(s.plantId, s.variety) !== key) continue;
+    entries++;
+    if (s.seeds != null) inStock = (inStock ?? 0) + s.seeds;
+  }
+  const need = item.fromSeed && item.seeds ? Math.ceil(item.seeds.max) : null;
+  const toBuy = need == null || inStock == null ? null : Math.max(0, need - inStock);
+  return { inStock, entries, toBuy };
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aggregateSeedList, groupSeedListByCategory, type SeedListInput } from './shopping';
+import { aggregateSeedList, compareStock, groupSeedListByCategory, stockKey, type SeedListInput } from './shopping';
 import { range } from '../domain/range';
 
 const base: Omit<SeedListInput, 'plants' | 'seeds' | 'bed'> = { plantId: 'carrot', variety: '', name: 'Carrot', category: 'vegetable', fromSeed: true };
@@ -69,3 +69,26 @@ describe('aggregateSeedList', () => {
     expect(items[0].beds).toEqual(['B2', 'B10']);
   });
 });
+
+describe('seed stock', () => {
+  const item = { plantId: 'carrot', variety: 'Nantes', seeds: { min: 300, max: 400 }, fromSeed: true };
+  it('matches plant + variety case-insensitively and sums counted entries', () => {
+    expect(stockKey('carrot', ' Nantes ')).toBe(stockKey('carrot', 'nantes'));
+    const r = compareStock(item, [
+      { plantId: 'carrot', variety: 'nantes', seeds: 250 },
+      { plantId: 'carrot', variety: 'Nantes', seeds: null },
+      { plantId: 'carrot', variety: 'Other', seeds: 999 },
+    ]);
+    expect(r).toEqual({ inStock: 250, entries: 2, toBuy: 150 });
+  });
+  it('covers against the upper estimate', () => {
+    expect(compareStock(item, [{ plantId: 'carrot', variety: 'Nantes', seeds: 400 }]).toBuy).toBe(0);
+    expect(compareStock(item, [{ plantId: 'carrot', variety: 'Nantes', seeds: 399 }]).toBuy).toBe(1);
+  });
+  it('is unknown without a count or an estimate', () => {
+    expect(compareStock(item, []).toBuy).toBeNull();
+    expect(compareStock({ ...item, seeds: null }, [{ plantId: 'carrot', variety: 'Nantes', seeds: 5 }]).toBuy).toBeNull();
+    expect(compareStock({ ...item, fromSeed: false }, [{ plantId: 'carrot', variety: 'Nantes', seeds: 5 }]).toBuy).toBeNull();
+  });
+});
+

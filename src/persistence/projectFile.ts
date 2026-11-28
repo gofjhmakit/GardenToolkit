@@ -16,6 +16,9 @@ import { z } from 'zod';
 import {
   CalendarOverrideSchema,
   CareTaskSchema,
+  SeedStockSchema,
+  JournalEntrySchema,
+  docAssetIds,
   CustomTaskSchema,
   DOC_VERSION,
   GroupSchema,
@@ -37,7 +40,7 @@ import { repairReferences } from './migrations';
 import { t, tn } from '../i18n';
 
 export const PROJECT_FILE_FORMAT = 'garden-toolkit-project';
-export const PROJECT_FILE_VERSION = 2;
+export const PROJECT_FILE_VERSION = 3;
 export const APP_VERSION = __APP_VERSION__;
 
 const AssetEntrySchema = z.object({
@@ -127,10 +130,13 @@ export const ProjectFileSchema = z.object({
   rotationHistory: z.array(RotationRecordSchema).default([]),
   harvestLog: z.array(HarvestLogEntrySchema).default([]),
   careTasks: z.array(CareTaskSchema).max(500).default([]),
+  seedStock: z.array(SeedStockSchema).max(5000).default([]),
+  shoppingDone: z.record(z.string(), z.array(z.string()).max(5000)).default({}),
+  journal: z.array(JournalEntrySchema).max(5000).default([]),
   notes: z.array(NoteSchema).default([]),
   /** Snapshots of the plant records referenced by plantings. */
   plants: z.array(z.unknown()).default([]),
-  assets: z.array(AssetEntrySchema).max(50).default([]),
+  assets: z.array(AssetEntrySchema).max(500).default([]),
 });
 export type ProjectFile = z.infer<typeof ProjectFileSchema>;
 export type ProjectFileAsset = z.infer<typeof AssetEntrySchema>;
@@ -166,7 +172,7 @@ export function toProjectFile(
     const p = lookupPlant(id) ?? (Object.hasOwn(doc.embeddedPlants, id) ? doc.embeddedPlants[id] : undefined);
     if (p) plants.push(p);
   }
-  const usedAssets = new Set(doc.backgrounds.map((b) => b.assetId));
+  const usedAssets = docAssetIds(doc);
   return {
     format: PROJECT_FILE_FORMAT,
     schemaVersion: PROJECT_FILE_VERSION,
@@ -223,6 +229,9 @@ export function toProjectFile(
     rotationHistory: doc.rotationHistory,
     harvestLog: doc.harvestLog ?? [],
     careTasks: doc.careTasks ?? [],
+    seedStock: doc.seedStock ?? [],
+    shoppingDone: doc.shoppingDone ?? {},
+    journal: doc.journal ?? [],
     notes: doc.notes,
     plants,
     assets: assets
@@ -235,6 +244,8 @@ export function toProjectFile(
 const FILE_MIGRATIONS: Record<number, (f: Record<string, unknown>) => Record<string, unknown>> = {
   // v1 → v2 adds harvestLog and careTasks; the schema defaults ([]) backfill them.
   1: (f) => ({ ...f, schemaVersion: 2 }),
+  // v2 → v3 adds seedStock, shoppingDone and journal (photos are ordinary assets).
+  2: (f) => ({ ...f, schemaVersion: 3 }),
 };
 
 export function migrateProjectFile(raw: Record<string, unknown>): Record<string, unknown> {
@@ -365,6 +376,10 @@ export function fromProjectFile(
     rotationHistory: file.rotationHistory,
     harvestLog: (file.harvestLog ?? []).filter((h) => Object.hasOwn(plantings, h.plantingId)),
     careTasks: file.careTasks ?? [],
+    seedStock: file.seedStock ?? [],
+    shoppingDone: file.shoppingDone ?? {},
+    // Photos are re-keyed to the fresh local asset ids; ones whose image is missing are dropped.
+    journal: (file.journal ?? []).map((e) => ({ ...e, photos: e.photos.map((p) => opts.assetIdMap.get(p)).filter((p): p is string => !!p) })),
     notes: file.notes,
     embeddedPlants,
   };

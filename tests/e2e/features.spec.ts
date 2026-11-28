@@ -230,7 +230,7 @@ test.describe('exports', () => {
     expect((await grab(/^Calendar$/)).buf.toString()).toContain('Sow outdoors');
     expect((await grab(/Calendar \(iCal\)/)).buf.toString()).toContain('BEGIN:VEVENT');
     const json = await grab(/Single JSON file/);
-    expect(JSON.parse(json.buf.toString())).toMatchObject({ format: 'garden-toolkit-project', schemaVersion: 2 });
+    expect(JSON.parse(json.buf.toString())).toMatchObject({ format: 'garden-toolkit-project', schemaVersion: 3 });
   });
 
   test('all PDF documents', async ({ page }) => {

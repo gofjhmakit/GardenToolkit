@@ -11,7 +11,7 @@ import type { SnapshotRecord } from '../../persistence/db';
 import type { LocationSettings } from '../../domain/project';
 import { newId } from '../../lib/ids';
 import { usePrefs } from '../../app/prefs';
-import type { Palette } from '../../app/prefs';
+import { MATERIAL_DEFAULTS, type MaterialPrefs, type Palette } from '../../app/prefs';
 import { LANGUAGES, setLanguage, t } from '../../i18n';
 import { flushSave } from '../../app/autosave';
 
@@ -26,6 +26,8 @@ export function SettingsView() {
   const theme = usePrefs((s) => s.theme);
   const palette = usePrefs((s) => s.palette);
   const darkCanvas = usePrefs((s) => s.darkCanvas);
+  const mat = usePrefs((s) => s.materials);
+  const setMat = (patch: Partial<MaterialPrefs>) => usePrefs.getState().set({ materials: { ...usePrefs.getState().materials, ...patch } });
   return (
     <div className="view-inner" style={{ maxWidth: 900 }}>
       <h1>{t('Garden settings')}</h1>
@@ -61,6 +63,19 @@ export function SettingsView() {
             {(id) => <Select id={id} value={lang} options={LANGUAGES.map((l) => ({ value: l.code, label: l.label }))} onChange={(v) => v && void setLanguage(v, () => flushSave())} />}
           </Field>
         </div>
+      </section>
+
+      <section className="card col">
+        <h2>{t('Material sizes')}</h2>
+        <p className="small muted" style={{ margin: 0 }}>{t('Used by the materials estimates in the inspector. Set them to what your supplier sells; they apply to all your gardens on this device.')}</p>
+        <div className="grid2">
+          <Field label={t('Bag size (L)')}>{(id) => <NumberInput id={id} value={mat.bagLitres} min={1} max={2000} digits={1} onCommit={(v) => v && setMat({ bagLitres: v })} />}</Field>
+          <Field label={t('Mulch depth (cm)')}>{(id) => <NumberInput id={id} value={mat.mulchDepthMm / 10} min={0.5} max={50} digits={1} onCommit={(v) => v && setMat({ mulchDepthMm: Math.round(v * 10) })} />}</Field>
+          <Field label={t('Edging board width (cm)')}>{(id) => <NumberInput id={id} value={mat.boardWidthMm / 10} min={2} max={100} digits={1} onCommit={(v) => v && setMat({ boardWidthMm: Math.round(v * 10) })} />}</Field>
+          <Field label={t('Edging board length (m)')}>{(id) => <NumberInput id={id} value={mat.boardLengthM} min={0.3} max={12} digits={2} onCommit={(v) => v && setMat({ boardLengthM: v })} />}</Field>
+          <Field label={t('Drip line spacing (cm)')}>{(id) => <NumberInput id={id} value={mat.dripSpacingMm / 10} min={5} max={200} digits={0} onCommit={(v) => v && setMat({ dripSpacingMm: Math.round(v * 10) })} />}</Field>
+        </div>
+        <div><button className="btn sm" onClick={() => usePrefs.getState().set({ materials: { ...MATERIAL_DEFAULTS } })}>{t('Reset to defaults')}</button></div>
       </section>
 
       <section className="card col">

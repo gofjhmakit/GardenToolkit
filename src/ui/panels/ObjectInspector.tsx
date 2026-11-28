@@ -4,8 +4,9 @@ import { useEditor } from '../../editor/store';
 import { compatibleKinds, kindInfo } from '../../domain/objectKinds';
 import { IRRIGATION_TYPES, SOIL_TYPES, type GardenObject, type ObjectKind } from '../../domain/project';
 import { shapeArea, shapePerimeter, dist, polylineLength } from '../../domain/geometry';
-import { formatArea, formatLength, formatVolumeLitres, inputUnit } from '../../domain/units';
-import { bedMaterials, mulchEstimate } from '../../engine/materials';
+import { formatArea, formatLength, formatNumber, formatVolumeLitres, inputUnit } from '../../domain/units';
+import { bedMaterials, dripLineEstimate, mulchEstimate } from '../../engine/materials';
+import { usePrefs } from '../../app/prefs';
 import { changeKind, deleteObjects, moveToLayer, updateObject } from '../../editor/commands';
 import { Field, LengthInput, NumberInput, Select, TextInput, Checkbox } from '../components/Fields';
 import { useObjectPlantings } from '../../app/computed';
@@ -46,11 +47,14 @@ export function requestTextFocus(id: string): void {
   window.dispatchEvent(new CustomEvent('gtk:edit-text', { detail: { id } }));
 }
 
+const fmtNum = (n: number) => formatNumber(n, 2);
+
 export function ObjectInspector({ id }: { id: string }) {
   const doc = useEditor((s) => s.doc)!;
   const o = doc.objects[id];
   const comps = useObjectPlantings(id);
   const catalogCompanions = usePlants((s) => s.catalog.companions);
+  const mat = usePrefs((s) => s.materials);
   const textRef = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const focusText = () =>
@@ -243,26 +247,35 @@ export function ObjectInspector({ id }: { id: string }) {
             </Field>
           )}
           {o.props.heightMm && area > 0 && (o.kind === 'raised-bed' || o.kind === 'planter') && (() => {
-            const m = bedMaterials(area, perimeter, o.props.heightMm);
+            const m = bedMaterials(area, perimeter, o.props.heightMm, mat);
+            const bag = fmtNum(mat.bagLitres);
             return (
               <div className="callout">
                 <div>
                   <strong>{t('Materials estimate')}</strong>
                   <ul className="small" style={{ margin: '4px 0 0', paddingLeft: 18 }}>
-                    <li>{t('Soil/compost to fill: {{volume}} (~{{bags}} × 50 L bags)', { volume: formatVolumeLitres(area * o.props.heightMm), bags: m.soilBags })}</li>
-                    <li>{t('Edging: {{length}} run, {{courses}} course(s) → ~{{boards}} boards (2.4 m)', { length: formatLength(perimeter, units), courses: m.edgingCourses, boards: m.edgingBoards })}</li>
-                    <li>{t('Mulch 5 cm top layer: {{volume}} (~{{bags}} × 50 L bags)', { volume: formatVolumeLitres(area * 50), bags: m.mulchBags })}</li>
+                    <li>{t('Soil/compost to fill: {{volume}} (~{{bags}} × {{bag}} L bags)', { volume: formatVolumeLitres(area * o.props.heightMm), bags: m.soilBags, bag })}</li>
+                    <li>{t('Edging: {{length}} run, {{courses}} course(s) → ~{{boards}} boards ({{board}} m)', { length: formatLength(perimeter, units), courses: m.edgingCourses, boards: m.edgingBoards, board: fmtNum(mat.boardLengthM) })}</li>
+                    <li>{t('Mulch {{depth}} cm top layer: {{volume}} (~{{bags}} × {{bag}} L bags)', { depth: fmtNum(mat.mulchDepthMm / 10), volume: formatVolumeLitres(area * mat.mulchDepthMm), bags: m.mulchBags, bag })}</li>
                   </ul>
-                  <div className="tiny muted">{t('Assumes 50 L bags, 15 cm × 2.4 m edging boards and a 5 cm mulch layer.')}</div>
+                  <div className="tiny muted">{t('Assumes {{bag}} L bags, {{width}} cm × {{board}} m edging boards and a {{depth}} cm mulch layer — change these in Settings.', { bag, width: fmtNum(mat.boardWidthMm / 10), board: fmtNum(mat.boardLengthM), depth: fmtNum(mat.mulchDepthMm / 10) })}</div>
                 </div>
               </div>
             );
           })()}
+          {area > 0 && (o.props.irrigation === 'drip' || o.props.irrigation === 'soaker') && (
+            <div className="callout">
+              <div>
+                <strong>{o.props.irrigation === 'drip' ? t('Drip line') : t('Soaker hose')}</strong>
+                <div className="small">{t('About {{length}} m of line in runs {{spacing}} cm apart, plus the feeder line from the tap.', { length: dripLineEstimate(area, mat.dripSpacingMm).lineM, spacing: fmtNum(mat.dripSpacingMm / 10) })}</div>
+              </div>
+            </div>
+          )}
           {area > 0 && info.plantable && !['tree', 'shrub', 'raised-bed', 'planter', 'lawn', 'orchard'].includes(o.kind) && (
             <div className="callout">
               <div>
                 <strong>{t('Mulch estimate')}</strong>
-                <div className="small">{t('A 5 cm top layer needs {{volume}} (~{{bags}} × 50 L bags).', { volume: formatVolumeLitres(area * 50), bags: mulchEstimate(area).mulchBags })}</div>
+                <div className="small">{t('A {{depth}} cm top layer needs {{volume}} (~{{bags}} × {{bag}} L bags).', { depth: fmtNum(mat.mulchDepthMm / 10), volume: formatVolumeLitres(area * mat.mulchDepthMm), bags: mulchEstimate(area, mat).mulchBags, bag: fmtNum(mat.bagLitres) })}</div>
               </div>
             </div>
           )}

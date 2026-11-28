@@ -22,6 +22,28 @@ export interface Prefs {
   tourSeen: boolean;
   /** Snap to corners detected in blueprint images. */
   snapToBlueprint: boolean;
+  /** Your supplier's sizes, used by the materials estimates. */
+  materials: MaterialPrefs;
+}
+
+export interface MaterialPrefs {
+  bagLitres: number;
+  boardWidthMm: number;
+  boardLengthM: number;
+  mulchDepthMm: number;
+  dripSpacingMm: number;
+}
+
+export const MATERIAL_DEFAULTS: MaterialPrefs = { bagLitres: 50, boardWidthMm: 150, boardLengthM: 2.4, mulchDepthMm: 50, dripSpacingMm: 300 };
+
+/** Keeps stored material sizes inside sane bounds; anything unusable falls back to the default. */
+function cleanMaterials(m: unknown): MaterialPrefs {
+  const o = (m && typeof m === 'object' ? m : {}) as Record<string, unknown>;
+  const num = (k: keyof MaterialPrefs, min: number, max: number) => {
+    const v = o[k];
+    return typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : MATERIAL_DEFAULTS[k];
+  };
+  return { bagLitres: num('bagLitres', 1, 2000), boardWidthMm: num('boardWidthMm', 20, 1000), boardLengthM: num('boardLengthM', 0.3, 12), mulchDepthMm: num('mulchDepthMm', 5, 500), dripSpacingMm: num('dripSpacingMm', 50, 2000) };
 }
 
 const KEY = 'garden-toolkit:prefs';
@@ -34,16 +56,16 @@ function defaultLanguage(): string {
   }
 }
 
-const DEFAULTS: Prefs = { wheel: 'zoom', language: defaultLanguage(), showLeftPanel: true, showRightPanel: true, theme: 'system', palette: 'default', darkCanvas: false, tourSeen: false, snapToBlueprint: true };
+const DEFAULTS: Prefs = { wheel: 'zoom', language: defaultLanguage(), showLeftPanel: true, showRightPanel: true, theme: 'system', palette: 'default', darkCanvas: false, tourSeen: false, snapToBlueprint: true, materials: { ...MATERIAL_DEFAULTS } };
 
 export function loadPrefs(): Prefs {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return { ...DEFAULTS };
+    if (!raw) return { ...DEFAULTS, materials: { ...MATERIAL_DEFAULTS } };
     const parsed = JSON.parse(raw) as Partial<Prefs>;
-    return { ...DEFAULTS, ...parsed };
+    return { ...DEFAULTS, ...parsed, materials: cleanMaterials(parsed.materials) };
   } catch {
-    return { ...DEFAULTS };
+    return { ...DEFAULTS, materials: { ...MATERIAL_DEFAULTS } };
   }
 }
 

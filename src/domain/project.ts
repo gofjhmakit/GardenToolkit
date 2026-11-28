@@ -10,7 +10,7 @@
 import { z } from 'zod';
 import { PlantingMethodSchema, PlantSchema, RotationGroupSchema, SunLevelSchema } from '../plants/schema';
 
-export const DOC_VERSION = 2;
+export const DOC_VERSION = 3;
 
 export const VecSchema = z.object({ x: z.number().finite(), y: z.number().finite() });
 export const TransformSchema = z.object({
@@ -265,6 +265,33 @@ export const HarvestLogEntrySchema = z.object({
 });
 export type HarvestLogEntry = z.infer<typeof HarvestLogEntrySchema>;
 
+/**
+ * Seeds you have on the shelf. Lives in the project, not a season, so stock
+ * carries over from year to year; the shopping list subtracts it.
+ */
+export const SeedStockSchema = z.object({
+  id: z.string(),
+  plantId: z.string(),
+  variety: z.string().max(200).default(''),
+  /** Approximate seeds left (null = not counted). */
+  seeds: z.number().int().nonnegative().nullable().default(null),
+  /** Year the seed was packed for (from the packet), to judge freshness. */
+  packedYear: z.number().int().min(1900).max(2200).nullable().default(null),
+  note: z.string().max(1000).default(''),
+});
+export type SeedStock = z.infer<typeof SeedStockSchema>;
+
+/** A dated garden-journal entry with optional photos (asset ids) and linked beds. */
+export const JournalEntrySchema = z.object({
+  id: z.string(),
+  /** ISO date (YYYY-MM-DD). */
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  text: z.string().max(10000).default(''),
+  objectIds: z.array(z.string()).default([]),
+  photos: z.array(z.string()).max(12).default([]),
+});
+export type JournalEntry = z.infer<typeof JournalEntrySchema>;
+
 export const RotationRecordSchema = z.object({
   id: z.string(),
   objectId: z.string(),
@@ -332,6 +359,10 @@ export const ProjectDocSchema = z.object({
   rotationHistory: z.array(RotationRecordSchema).default([]),
   harvestLog: z.array(HarvestLogEntrySchema).default([]),
   careTasks: z.array(CareTaskSchema).default([]),
+  seedStock: z.array(SeedStockSchema).default([]),
+  /** Shopping-list lines ticked off, per season ("2026" → ["plantId|variety", …]). */
+  shoppingDone: z.record(z.string(), z.array(z.string())).default({}),
+  journal: z.array(JournalEntrySchema).default([]),
   notes: z.array(NoteSchema).default([]),
   /**
    * Plant records carried inside the project (from imports or user-defined
@@ -341,3 +372,10 @@ export const ProjectDocSchema = z.object({
   embeddedPlants: z.record(z.string(), PlantSchema).default({}),
 });
 export type ProjectDoc = z.infer<typeof ProjectDocSchema>;
+
+/** Every asset id a document references (blueprints and journal photos). */
+export function docAssetIds(doc: Pick<ProjectDoc, 'backgrounds'> & { journal?: JournalEntry[] }): Set<string> {
+  const ids = new Set((doc.backgrounds ?? []).map((b) => b.assetId));
+  for (const e of doc.journal ?? []) for (const p of e.photos) ids.add(p);
+  return ids;
+}

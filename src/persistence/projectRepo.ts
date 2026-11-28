@@ -3,7 +3,7 @@
  * snapshots goes through here. UI code never touches Dexie directly.
  */
 import { newId } from '../lib/ids';
-import type { ProjectDoc } from '../domain/project';
+import { docAssetIds, type ProjectDoc } from '../domain/project';
 import { getDb, type AssetRecord, type ProjectMeta, type SnapshotRecord } from './db';
 import { parseStoredDoc, type ParseDocResult } from './migrations';
 import { t } from '../i18n';
@@ -88,6 +88,7 @@ export async function duplicateProject(sourceDoc: ProjectDoc, newName: string): 
     // "<name> (copy)" can exceed the 200-character limit the stored document is validated against.
     meta: { ...sourceDoc.meta, name: newName.slice(0, 200), createdAt: now, updatedAt: now },
     backgrounds: sourceDoc.backgrounds.map((b) => ({ ...b, assetId: idMap.get(b.assetId) ?? b.assetId })),
+    journal: (sourceDoc.journal ?? []).map((e) => ({ ...e, photos: e.photos.map((p) => idMap.get(p) ?? p) })),
   };
   await db.transaction('rw', [db.projects, db.docs, db.assets], async () => {
     await db.assets.bulkPut(copies);
@@ -137,9 +138,9 @@ export async function pruneAssets(projectId: string, opts: { minAgeMs?: number; 
     // Read the stored document rather than an in-memory one, so only saved state counts.
     const rec = await db.docs.get(projectId);
     if (!rec) return 0;
-    const used = new Set((rec.doc.backgrounds ?? []).map((b) => b.assetId));
+    const used = docAssetIds(rec.doc);
     const snaps = await db.snapshots.where('projectId').equals(projectId).toArray();
-    for (const s of snaps) for (const b of s.doc?.backgrounds ?? []) used.add(b.assetId);
+    for (const s of snaps) if (s.doc) for (const id of docAssetIds(s.doc)) used.add(id);
     const assets = await db.assets.where('projectId').equals(projectId).toArray();
     const stale = assets.filter((a) => !used.has(a.id) && !(Date.parse(a.createdAt) > cutoff)).map((a) => a.id);
     if (stale.length) await db.assets.bulkDelete(stale);

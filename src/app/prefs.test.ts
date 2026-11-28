@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { loadPrefs } from './prefs';
+import { loadPrefs, MATERIAL_DEFAULTS } from './prefs';
 
 const KEY = 'garden-toolkit:prefs';
 
@@ -34,5 +34,15 @@ describe('prefs', () => {
     localStorage.setItem(KEY, '{not json');
     const p = loadPrefs();
     expect(p.palette).toBe('default');
+  });
+
+  it('defaults material sizes and repairs bad stored values', () => {
+    expect(loadPrefs().materials).toEqual(MATERIAL_DEFAULTS);
+    localStorage.setItem(KEY, JSON.stringify({ materials: { bagLitres: 40, boardWidthMm: -1, boardLengthM: 'x', mulchDepthMm: 70 } }));
+    const m = loadPrefs().materials;
+    expect(m.bagLitres).toBe(40);
+    expect(m.mulchDepthMm).toBe(70);
+    expect(m.boardWidthMm).toBe(MATERIAL_DEFAULTS.boardWidthMm);
+    expect(m.boardLengthM).toBe(MATERIAL_DEFAULTS.boardLengthM);
   });
 });

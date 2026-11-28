@@ -28,6 +28,7 @@ import {
   Layers as LayersIcon,
   LayoutDashboard,
   ShoppingBasket,
+  NotebookPen,
   PanelBottomOpen,
   Undo2,
   Redo2,
@@ -49,6 +50,7 @@ import { ShortcutsDialog } from './ShortcutsDialog';
 import { ContextMenuHost } from './ContextMenuHost';
 import { AddPlantsDialog } from '../plants/AddPlantsDialog';
 const DashboardView = lazy(() => import('../views/DashboardView').then((m) => ({ default: m.DashboardView })));
+const JournalView = lazy(() => import('../views/JournalView').then((m) => ({ default: m.JournalView })));
 const SeedShoppingView = lazy(() => import('../views/SeedShoppingView').then((m) => ({ default: m.SeedShoppingView })));
 const PlantingsView = lazy(() => import('../views/PlantingsView').then((m) => ({ default: m.PlantingsView })));
 const CalendarView = lazy(() => import('../views/CalendarView').then((m) => ({ default: m.CalendarView })));
@@ -94,6 +96,7 @@ const WORKSPACES: { id: Workspace; label: string; icon: React.ReactNode }[] = [
   { id: 'plantings', label: t('Plantings'), icon: <Sprout size={14} strokeWidth={1.75} /> },
   { id: 'calendar', label: t('Calendar'), icon: <CalendarDays size={14} strokeWidth={1.75} /> },
   { id: 'harvest', label: t('Harvest'), icon: <Wheat size={14} strokeWidth={1.75} /> },
+  { id: 'journal', label: t('Journal'), icon: <NotebookPen size={14} strokeWidth={1.75} /> },
   { id: 'shopping', label: t('Shopping'), icon: <ShoppingBasket size={14} strokeWidth={1.75} /> },
   { id: 'care', label: t('Care guide'), icon: <ClipboardList size={14} strokeWidth={1.75} /> },
   { id: 'rotation', label: t('Crop rotation'), icon: <Repeat size={14} strokeWidth={1.75} /> },
@@ -311,6 +314,7 @@ export function EditorShell({ onHome }: { onHome: () => void }) {
             {workspace === 'plantings' && <PlantingsView />}
             {workspace === 'calendar' && <CalendarView />}
             {workspace === 'harvest' && <HarvestView />}
+            {workspace === 'journal' && <JournalView />}
             {workspace === 'shopping' && <SeedShoppingView />}
             {workspace === 'care' && <CareView />}
             {workspace === 'rotation' && <RotationView />}

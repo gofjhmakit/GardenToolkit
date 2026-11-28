@@ -59,3 +59,13 @@ export function mulchEstimate(areaMm2: number, opts: MaterialOptions = {}): { mu
   const mulchLitres = fillLitres(areaMm2, o.mulchDepthMm);
   return { mulchLitres, mulchBags: Math.ceil(mulchLitres / o.bagLitres) };
 }
+
+/**
+ * Drip or soaker line to cover a bed with parallel runs `spacingMm` apart.
+ * Shape-independent: total run ≈ area ÷ spacing (exact for a rectangle whose
+ * runs go along its length). The feeder line from the tap is not included.
+ */
+export function dripLineEstimate(areaMm2: number, spacingMm = 300): { lineM: number } {
+  if (!(areaMm2 > 0) || !(spacingMm > 0)) return { lineM: 0 };
+  return { lineM: Math.ceil(areaMm2 / spacingMm / 1000) };
+}

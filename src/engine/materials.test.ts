@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bedMaterials, fillLitres, mulchEstimate } from './materials';
+import { bedMaterials, dripLineEstimate, fillLitres, mulchEstimate } from './materials';
 
 // A 2 m × 1 m raised bed, 30 cm high. Area 2e6 mm², perimeter 6 m.
 const AREA = 2000 * 1000; // mm²
@@ -37,3 +37,14 @@ describe('materials', () => {
     expect(mulchEstimate(AREA)).toEqual({ mulchLitres: 100, mulchBags: 2 });
   });
 });
+
+describe('drip line', () => {
+  it('lays runs across the bed at the given spacing', () => {
+    // 3 m × 1.2 m bed, runs 30 cm apart → 4 runs of 3 m = 12 m.
+    expect(dripLineEstimate(3000 * 1200, 300).lineM).toBe(12);
+    // Rounded up to whole metres.
+    expect(dripLineEstimate(1000 * 1000, 300).lineM).toBe(4);
+    expect(dripLineEstimate(0, 300).lineM).toBe(0);
+  });
+});
+

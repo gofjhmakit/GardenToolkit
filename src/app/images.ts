@@ -109,3 +109,36 @@ export async function prepareBlueprint(file: File): Promise<PreparedImage> {
   bitmap?.close();
   return { blob: blob.type === mime ? blob : new Blob([blob], { type: mime }), mimeType: mime, width, height, name: file.name, note };
 }
+
+/** Longest side of a stored journal photo. Plenty for a garden record, ~200–400 kB as JPEG. */
+export const PHOTO_MAX_SIDE = 1600;
+
+/**
+ * Journal photo import: always decoded and re-encoded as JPEG at most
+ * PHOTO_MAX_SIDE px. Re-encoding keeps storage small and drops embedded
+ * metadata such as the GPS location a phone camera writes into the file.
+ */
+export async function preparePhoto(file: File): Promise<PreparedImage> {
+  if (file.size > MAX_IMPORT_BYTES) throw new Error('The file is too large (limit 80 MB).');
+  const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  if (!detectImageMime(head)) throw new Error('Unsupported file. Use a PNG, JPEG or WebP image.');
+  const bitmap = await createImageBitmap(file);
+  try {
+    const k = Math.min(1, PHOTO_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+    const w = Math.max(1, Math.round(bitmap.width * k));
+    const h = Math.max(1, Math.round(bitmap.height * k));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas is not available');
+    ctx.fillStyle = '#fff'; // transparent PNGs get a white background in JPEG
+    ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, 0, 0, w, h);
+    const blob = await canvasToBlob(canvas, 'image/jpeg', 0.85);
+    return { blob, mimeType: 'image/jpeg', width: w, height: h, name: file.name.replace(/\.[^.]+$/, '') || 'photo', note: null };
+  } finally {
+    bitmap.close();
+  }
+}

@@ -46,6 +46,66 @@ test.describe('season planning', () => {
     expect(text).toContain('Carrot');
   });
 
+  test('seed stock carries over, ticks persist and the list shows what to buy', async ({ page }) => {
+    await page.getByRole('tab', { name: 'Shopping' }).click();
+    await page.getByRole('checkbox', { name: 'Got Carrot' }).check();
+    await page.getByRole('button', { name: 'Add Carrot to seed stock' }).click();
+    const seeds = page.getByRole('textbox', { name: 'Seeds in stock' });
+    await seeds.fill('100000');
+    await seeds.press('Enter');
+    await expect(page.getByText('Covered')).toBeVisible();
+    // Ticks and stock are saved with the garden: leave the view and come back.
+    await page.getByRole('tab', { name: 'Overview' }).click();
+    await page.getByRole('tab', { name: 'Shopping' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Got Carrot' })).toBeChecked();
+    await expect(page.getByText('Covered')).toBeVisible();
+    expect(await state<number>(page, '(s) => s.doc.seedStock[0].seeds')).toBe(100000);
+    // A small stock leaves something to buy.
+    await seeds.fill('1');
+    await seeds.press('Enter');
+    await expect(page.getByText(/^Buy ~/)).toBeVisible();
+    // Next season has no plantings yet, but the stock is still on the shelf — a year older.
+    await page.getByRole('tab', { name: 'Garden settings' }).click();
+    await page.getByLabel('Planning season').fill('2027');
+    await page.getByLabel('Planning season').press('Enter');
+    await page.getByRole('tab', { name: 'Shopping' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Got Carrot' })).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: 'Seeds in stock' })).toHaveValue('1');
+    await expect(page.getByText('Not in this season’s plan')).toBeVisible();
+    await expect(page.getByText('1 season old')).toBeVisible();
+  });
+
+  test('garden journal: entry with a photo, linked to a bed, filterable', async ({ page }) => {
+    await page.getByRole('tab', { name: 'Journal' }).click();
+    await expect(page.getByRole('heading', { name: 'Garden journal' })).toBeVisible();
+    await page.getByRole('textbox', { name: 'New journal entry' }).fill('Sowed the first carrots');
+    await page.getByLabel('Bed (optional)').selectOption({ label: 'B1 · Garden bed 1' });
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Add with photos' }).click();
+    await (await chooser).setFiles(resolve(process.cwd(), 'tests/e2e/fixtures/house-plan.png'));
+    const entry = page.getByRole('article', { name: /Journal entry/ });
+    await expect(entry).toBeVisible();
+    await expect(entry.getByRole('textbox', { name: 'Entry text' })).toHaveValue('Sowed the first carrots');
+    await expect(entry.getByText('B1 · Garden bed 1')).toBeVisible();
+    await expect(entry.getByRole('button', { name: 'Open photo' }).locator('img')).toBeVisible();
+    const photo = await state<string[]>(page, '(s) => s.doc.journal[0].photos');
+    expect(photo).toHaveLength(1);
+    await entry.getByRole('button', { name: 'Open photo' }).click();
+    await expect(page.getByRole('dialog', { name: 'Photo' }).locator('img')).toBeVisible();
+    await page.keyboard.press('Escape');
+    // Text-only entry for the whole garden, then filter by bed.
+    await page.getByRole('textbox', { name: 'New journal entry' }).fill('Frost warning tonight');
+    await page.getByLabel('Bed (optional)').selectOption({ label: 'Whole garden' });
+    await page.getByRole('button', { name: 'Add entry' }).click();
+    await expect(page.getByRole('article', { name: /Journal entry/ })).toHaveCount(2);
+    await page.getByLabel('Filter by bed').selectOption({ label: 'B1 · Garden bed 1' });
+    await expect(page.getByRole('article', { name: /Journal entry/ })).toHaveCount(1);
+    // Undo removes the last entry.
+    await page.getByLabel('Filter by bed').selectOption({ label: 'All beds' });
+    await page.keyboard.press(`${mod}+z`);
+    await expect(page.getByRole('article', { name: /Journal entry/ })).toHaveCount(1);
+  });
+
   test('harvest log records actual harvests against the estimate', async ({ page }) => {
     await page.getByRole('tab', { name: 'Harvest' }).click();
     await page.getByLabel('Amount (kg)').fill('1.5');
@@ -106,6 +166,13 @@ test('materials estimate for a raised bed lists soil bags, boards and mulch', as
   await expect(page.getByText('Materials estimate')).toBeVisible();
   await expect(page.getByText(/Soil\/compost to fill: 600 L \(~12 × 50 L bags\)/)).toBeVisible();
   await expect(page.getByText(/2 course\(s\) → ~5 boards/)).toBeVisible();
+  // Supplier sizes are adjustable in Settings.
+  await page.getByRole('tab', { name: 'Garden settings' }).click();
+  await page.getByLabel('Bag size (L)').fill('40');
+  await page.getByLabel('Bag size (L)').press('Enter');
+  await page.getByRole('tab', { name: 'Design' }).click();
+  await expect(page.getByText(/Soil\/compost to fill: 600 L \(~15 × 40 L bags\)/)).toBeVisible();
+  await expect(page.getByText(/Assumes 40 L bags/)).toBeVisible();
 });
 
 test('command palette jumps to a view by typing', async ({ page }) => {

@@ -24,7 +24,7 @@
 - View: pan, zoom (wheel, pinch, buttons, 100 %), fit to screen, zoom to selection, rulers, grid, scale bar, and cursor coordinates in real units.
 
 **Planting**
-- Inspector for every object kind, with growing conditions, a materials estimate (soil/compost bags, edging boards and mulch for raised beds; mulch for in-ground beds), and tree details.
+- Inspector for every object kind, with growing conditions, a materials estimate (soil/compost bags, edging boards and mulch for raised beds; mulch for in-ground beds; drip or soaker line for beds with that irrigation) using bag, board, mulch and line sizes you set in Settings, and tree details.
 - Plant database of 3,126 plants: 498 curated records focused on what grows outdoors in Finland, with Finnish names and winter-hardiness zones, pest, disease and watering notes for every plant, and usage notes (food, traditional use, cautions) for 129 herbs: search (fuzzy, accent-insensitive, Finnish names), filters (category, light, water, lifecycle, edibility, sowing/harvest month, spacing data), favourites, recent plants, a virtualised list, full details with provenance, and custom plants. A further 2,628 species from Wikidata (CC0) add names and taxonomy — 1,319 with Finnish names — clearly marked as names-only and ranked below curated plants.
 - Assign a plant to many areas at once, with a quantity preview per area.
 - Calculator: shape-aware capacity for rows, spaced plants, square/triangular grids, broadcast sowing and single plants. Handles shared beds, explicit shares, spacing/margin/pattern overrides and quantity overrides, gives seed estimates, and explains every result.
@@ -32,6 +32,8 @@
 - Calendar: generated from your frost dates, with editable dates, done/hidden states, custom tasks and a timeline, exportable as iCal/CSV. Per-planting succession sowings (automatic, single, or your own interval and count).
 - Recurring care: watering, feeding, weeding and other repeating jobs on the calendar, with a suggested watering schedule from each bed's thirstiest plant (raised beds and planters more often).
 - Season overview (what needs doing now, overdue, coming up), a seed & shopping list with CSV, and a harvest log comparing what you picked against the estimate.
+- Seed stock that stays with the garden from year to year: the shopping list shows what's in stock and how much is left to buy (against the upper seed estimate), and ticks are saved per season.
+- Garden journal: dated notes with photos (resized and re-encoded on import, which also strips camera metadata such as GPS location), linked to beds, filterable by year and bed, and exported with the project.
 - Crop rotation analysis with suggestions and recorded history. Companion notes labelled by evidence level. Warnings for sun, Finnish/USDA hardiness and container suitability.
 
 **Documents**
@@ -51,6 +53,6 @@
    - blueprint snapping uses detected *corners* only (not straight edges or line midpoints);
    - multi-selection resize with arbitrarily rotated objects keeps the aspect ratio;
    - no two-finger rotation of objects on touch screens (use the selection bar's Rotate 90° or the inspector).
-3. **Garden journal and inventory.** Harvest logging, recurring care and the shopping list are in place. Not yet: a dated photo journal, seed inventory that carries stock from year to year (the shopping list's ticks are per session), and weather-aware watering.
-4. **Material calculator.** Soil/compost, edging boards and mulch are estimated with stated assumptions (50 L bags, 15 cm × 2.4 m boards, 5 cm mulch). Not yet: user-adjustable assumptions and irrigation (drip line, fittings).
+3. **Garden journal and inventory.** Harvest log, recurring care, seed stock and a photo journal are in place. Not yet: per-crop seed longevity (the stock shows packet age only — no viability data is invented), adding stock for plants that aren't in the plan, and weather-aware watering (would need a weather service, which means sending your location off the device — only as an explicit opt-in).
+4. **Material calculator.** Soil/compost, edging boards, mulch and drip line are estimated from sizes you set (defaults 50 L bags, 15 cm × 2.4 m boards, 5 cm mulch, runs 30 cm apart). Not yet: fittings, emitters and a feeder-line route.
 5. **Optional sync or sharing.** Not planned by default. If added, reference data and personal data must stay clearly separated (datasets already carry origin metadata).

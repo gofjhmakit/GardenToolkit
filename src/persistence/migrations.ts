@@ -17,6 +17,8 @@ export const DOC_MIGRATIONS: Record<number, Migration> = {
   0: (doc) => ({ ...doc, docVersion: 1 }),
   // v1 → v2 adds harvestLog and careTasks; the schema defaults ([]) backfill them, so this just bumps the version.
   1: (doc) => ({ ...doc, docVersion: 2 }),
+  // v2 → v3 adds seedStock, shoppingDone and journal (schema defaults backfill them).
+  2: (doc) => ({ ...doc, docVersion: 3 }),
 };
 
 export class MigrationError extends Error {}
@@ -99,5 +101,6 @@ export function repairReferences(doc: ProjectDoc): ProjectDoc {
   const customTasks = doc.customTasks.map((t) => (t.objectId && !hasObject(t.objectId) ? { ...t, objectId: null } : t));
   const harvestLog = (doc.harvestLog ?? []).filter((h) => Object.hasOwn(plantings, h.plantingId));
   const careTasks = (doc.careTasks ?? []).map((c) => (c.objectIds.every(hasObject) ? c : { ...c, objectIds: c.objectIds.filter(hasObject) }));
-  return { ...doc, layers: newLayers, objects, plantings, customTasks, harvestLog, careTasks };
+  const journal = (doc.journal ?? []).map((e) => (e.objectIds.every(hasObject) ? e : { ...e, objectIds: e.objectIds.filter(hasObject) }));
+  return { ...doc, layers: newLayers, objects, plantings, customTasks, harvestLog, careTasks, journal };
 }

@@ -9,7 +9,7 @@ import type { PlantLookup } from '../engine/plantings';
 import { generatePlantingCalendar } from '../engine/calendar';
 import { collectRows } from './builders';
 import { addDays, isValidIsoDate } from '../lib/dates';
-import { aggregateSeedList, type SeedListInput } from '../engine/shopping';
+import { aggregateSeedList, compareStock, type SeedListInput } from '../engine/shopping';
 import { plantDisplayName } from '../plants/names';
 
 export function csvCell(v: unknown): string {
@@ -75,8 +75,10 @@ export function seedListInputs(doc: ProjectDoc, lookup: PlantLookup, language = 
 export function seedListCsv(doc: ProjectDoc, lookup: PlantLookup, language = 'en'): string {
   const items = aggregateSeedList(seedListInputs(doc, lookup, language));
   return toCsv(
-    ['plant', 'variety', 'category', 'beds', 'plants', 'plants_complete', 'seeds_min', 'seeds_max', 'from_seed'],
-    items.map((it) => [
+    ['plant', 'variety', 'category', 'beds', 'plants', 'plants_complete', 'seeds_min', 'seeds_max', 'from_seed', 'in_stock', 'to_buy', 'ticked'],
+    items.map((it) => {
+      const st = compareStock(it, doc.seedStock ?? []);
+      return [
       it.name,
       it.variety,
       it.category,
@@ -86,7 +88,11 @@ export function seedListCsv(doc: ProjectDoc, lookup: PlantLookup, language = 'en
       it.seeds?.min ?? '',
       it.seeds?.max ?? '',
       it.fromSeed ? 'yes' : 'no',
-    ]),
+      st.inStock ?? '',
+      st.toBuy ?? '',
+      (doc.shoppingDone?.[String(doc.settings.activeSeason)] ?? []).includes(it.key) ? 'yes' : 'no',
+      ];
+    }),
   );
 }
 

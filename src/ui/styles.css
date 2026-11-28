@@ -3127,3 +3127,73 @@ html {
   width: 44px;
   height: 44px;
 }
+
+/* ---- Garden journal ---- */
+.journal-month {
+  font-size: var(--fs-md, 15px);
+  margin: 4px 0 8px;
+  color: var(--text-2);
+}
+.journal-entry {
+  margin-bottom: 10px;
+}
+.journal-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+.journal-thumb {
+  position: relative;
+  aspect-ratio: 4 / 3;
+}
+.journal-thumb-img {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg);
+  cursor: zoom-in;
+  display: grid;
+  place-items: center;
+}
+.journal-thumb-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.journal-thumb-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  min-width: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+}
+.chip.static {
+  cursor: default;
+  padding-right: 4px;
+}
+.icon-btn.chip-x {
+  width: 18px;
+  height: 18px;
+  min-width: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+.coarse-only {
+  display: none;
+}
+@media (pointer: coarse) {
+  .coarse-only {
+    display: inline-flex;
+  }
+  .journal-thumb-remove {
+    width: 32px;
+    height: 32px;
+  }
+}
